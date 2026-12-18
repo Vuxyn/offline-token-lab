@@ -1,0 +1,6 @@
+# Lab runtime data (keys, device state files, snapshots) -- never commit.
+data/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
