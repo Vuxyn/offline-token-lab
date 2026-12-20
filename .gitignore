@@ -1,6 +1,35 @@
-# Lab runtime data (keys, device state files, snapshots) -- never commit.
-data/
-.venv/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment and secrets (never commit keys or credentials)
+.env
+.env.local
+*.key
+*.pem
+
+# Runtime local device storage and snapshots
+data/
+runtime_state/
+*.tmp
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Course assignment prompt document (exclude from public repo)
+RTM_*.docx

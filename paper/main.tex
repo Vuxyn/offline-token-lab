@@ -1,0 +1,129 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{Analysis of State Rollback Attacks on Offline Token Authentication Using HMAC-SHA-256}
+
+\author{\IEEEauthorblockN{I Kadek Mahesa Permana Putra}
+\IEEEauthorblockA{\textit{Department of Informatics Engineering, Faculty of Engineering}\\
+\textit{University of Mataram}, Mataram, Indonesia\\
+Student ID: F1D02410052, mahesamp19@gmail.com}}
+
+\maketitle
+
+\begin{abstract}
+Offline token authentication allows disconnected devices such as prepaid electricity meters and IoT controllers to verify digital tokens locally without contacting a server. While HMAC-SHA-256 and AES-256-GCM guarantee token authenticity, integrity, and confidentiality, they cannot by themselves guarantee that a token has never been redeemed before or that local anti-replay state is current. This paper implements and experimentally compares two offline token authentication systems in Python: a Basic system that records used tokens and counters in durable local storage, and a Protected system that adds a separately stored trusted counter and a SHA-256 hash chain over committed state transitions with roll-forward crash recovery. Both systems use Encrypt-then-MAC (AES-256-GCM with fresh 96-bit nonces and HMAC-SHA-256 with separated 256-bit keys). Across ten security and resilience scenarios (T01-T10, 20 trials each), both systems reject 100\% of direct replays, tampered tokens, wrong-device tokens, and wrong-key tokens. Under local state rollback, however, the Basic system accepts 100\% of replayed tokens (RAR 100\%) and detects 0\% of rollbacks (RDR 0\%), whereas the Protected system detects 100\% of rollbacks (RDR 100\%), detects 100\% of direct local state tampering, rejects all replays (RAR 0\%), and recovers cleanly from 10/10 simulated mid-commit crashes with a 0\% false positive rate. Microbenchmarks reveal that pure cryptography requires only 0.010~ms per verification, whereas end-to-end durable commits require 12.89~ms on Basic (1 durable write) and 25.27~ms on Protected (2 durable writes) across payloads from 0~B to 4~KB, demonstrating that storage synchronization rather than cryptography dominates rollback-protection cost.
+\end{abstract}
+
+\begin{IEEEkeywords}
+offline authentication, HMAC-SHA-256, AES-256-GCM, replay attack, state rollback attack, hash chain.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Conventional authentication protocols assume online connectivity to a central server that verifies credentials, checks freshness, and authorizes each transaction. Disconnected embedded devices, including prepaid utility meters, offline vending terminals, and remote IoT access controllers, cannot rely on continuous network availability. Such systems commonly issue self-contained cryptographic tokens authenticated with a shared secret key so the device can validate each token offline before dispensing credit or granting access.
+
+Cryptographic authenticity alone does not enforce single use. A token whose HMAC-SHA-256 tag verifies once will verify identically when presented again, because neither the key nor the token bytes have changed. Offline devices therefore maintain local anti-replay state such as a monotonic counter and a registry of consumed token identifiers.
+
+However, anti-replay verification is only as trustworthy as the storage from which it reads. If an attacker captures a backup snapshot of the device's local storage prior to redeeming a token and later restores that snapshot, the record of prior consumption disappears. When the same token is replayed, HMAC verification succeeds and the device accepts the token a second time. This is a \emph{state rollback attack}: cryptographic verification passes, yet the check runs against stale state.
+
+This paper builds and evaluates a reproducible laboratory prototype comparing two offline token authentication systems in Python, supported by an interactive web demonstration and automated test suite. Both systems share identical token cryptography (AES-256-GCM and HMAC-SHA-256) and differ solely in state protection: the Basic system relies only on durable local storage, while the Protected system adds a separately stored trusted counter and a SHA-256 hash chain over committed history. Our contributions are: (i) a modular, tested implementation combining three standard cryptographic primitives (AES-256-GCM, HMAC-SHA-256, and SHA-256 hash chaining) with roll-forward crash recovery and a live web/CLI demo; (ii) quantitative security evidence across ten threat scenarios showing that rollback completely defeats Basic anti-replay (100\% replay acceptance) while the Protected design achieves 100\% rollback and tamper detection with 0\% false positives; and (iii) controlled durability and payload-scaling benchmarks separating pure cryptographic cost (0.010~ms) from filesystem synchronization overhead (12.89~ms vs 25.27~ms).
+
+\section{Related Work}
+Authentication and replay resilience in constrained devices have been widely examined. Safkhani \emph{et al.} \cite{safkhani2022} evaluated ultra-lightweight RFID/IoT mutual authentication schemes, uncovering replay and desynchronization flaws and introducing GIMAP with formal verification in BAN logic and Scyther. Their analysis confirms that message authentication and state progression must be analyzed jointly rather than in isolation.
+
+State rollback has received particular attention in trusted execution environments (TEEs). Fukami \emph{et al.} \cite{fukami2024} examined Replay Protected Memory Block (RPMB) authentication in a closed-source TEE and showed that flawed key management enables attackers to restore stale storage blocks. Keshavarzi \emph{et al.} \cite{keshavarzi2025} formalized crash, restart, and rollback failure models for TEEs and proposed TEE-Rex, a rollback-resistant recovery protocol. Matetic \emph{et al.} \cite{matetic2017} introduced ROTE, a distributed rollback-protection architecture for Intel SGX enclaves in which external assisting enclaves maintain monotonic counters because single-platform storage alone struggles to resist physical rollback.
+
+Closely related to our evaluation, Byeon \cite{byeon2026} analyzed the Authentication Chains protocol for IoT against replay, timestamp manipulation, impersonation, and verifier state rollback, proposing nonce-bound chaining that improved replay detection from 42\% to 100\% while raising latency from 0.18~ms to 0.29~ms. Our work complements these studies by focusing directly on an offline token-accepting device under local snapshot restoration, contrasting a Basic and Protected validator side by side across ten threat scenarios while isolating cryptographic cost from disk synchronization cost.
+
+Our cryptographic construction builds on established standards: HMAC-SHA-256 from NIST FIPS 198-1 \cite{fips198} for message authenticity, AES-256-GCM from NIST SP 800-38D \cite{sp80038d} for authenticated encryption, and hash chaining rooted in Lamport's scheme \cite{lamport1981} to bind each committed transaction cryptographically to its entire history.
+
+\section{Proposed Method}
+\subsection{Threat Model}
+The issuer and device share two distinct 32-byte (256-bit) keys, $K_{\text{HMAC}}$ and $K_{\text{AES}}$, provisioned out of band with programmatic key-separation enforcement. The attacker can observe, capture, replay, modify, or forge tokens using arbitrary keys or other device identifiers, and can snapshot, restore (roll back), or directly edit the device's local storage file (\texttt{local\_state.json}). The attacker does not know $K_{\text{HMAC}}$ or $K_{\text{AES}}$, cannot break HMAC-SHA-256, AES-256-GCM, or SHA-256, and cannot perform hardware side-channel attacks. On the Protected system, the attacker cannot silently alter the separately stored trusted counter, which models an isolated trust anchor such as RPMB or a hardware monotonic counter; in this laboratory prototype the counter is stored as a separate file, and we treat this explicitly as a prototype limitation.
+
+The security goals are: (G1) only authentic, unmodified tokens issued for this device with valid keys are accepted; (G2) every valid token is accepted at most once; and (G3) any rollback or direct tampering of local state is detected before accepting a token on stale or altered state.
+
+\subsection{System Architecture and Cryptography}
+The laboratory comprises an offline Token Issuer, Basic and Protected Token Validators, durable atomic storage, and an Attack Simulator. Each token carries a version tag, \texttt{device\_id}, random \texttt{token\_id}, 12-byte random \texttt{nonce}, AES-256-GCM \texttt{ciphertext} (including its 16-byte authentication tag), and a 32-byte \texttt{hmac}. The payload \texttt{\{credit, counter, memo\}} is encrypted with AES-256-GCM using a fresh CSPRNG 96-bit nonce and length-prefixed AAD binding \texttt{device\_id} and \texttt{token\_id}. Following Encrypt-then-MAC, HMAC-SHA-256 is computed over length-prefixed domain-separated fields and verified in constant time via \texttt{hmac.compare\_digest}.
+
+On the Protected device, genesis head is $\text{head}_0 = \text{SHA-256}(\text{"GENESIS|"} \parallel \text{device\_id})$, and each commit $i$ updates the hash chain as:
+\begin{equation}
+\text{head}_i = \text{SHA-256}(\text{head}_{i-1} \parallel \text{"|"} \parallel \text{counter} \parallel \text{"|"} \parallel \text{token\_id} \parallel \text{"|"} \parallel \text{balance\_after}).
+\end{equation}
+Every durable write uses atomic write-tmp, \texttt{fsync}, and \texttt{os.replace}. On the Protected device, commit writes \texttt{local\_state.json} followed by \texttt{trusted\_counter.json}. A power loss between the two writes is detected on restart and repaired by roll-forward recovery; a snapshot rollback yields $\text{local.version} < \text{tc.version}$ and raises \texttt{ROLLBACK\_DETECTED}; direct local tampering breaks chain verification and raises \texttt{STATE\_TAMPERED}.
+
+\subsection{Test Scenarios and Metrics}
+We evaluate ten scenarios (T01-T10, 20 trials each; T10 crash recovery 10 trials) plus 100-transaction durability benchmarks, payload-scaling tests (0~B to 4096~B, 50 reps each), and in-memory crypto microbenchmarks (500 reps/size). Metrics are Replay Acceptance Rate (RAR), Rollback Detection Rate (RDR), and False Positive Rate (FPR):
+\begin{align}
+\text{RAR} &= \frac{N_{\text{accepted replay}}}{N_{\text{replay attempts}}} \times 100\%, \\
+\text{RDR} &= \frac{N_{\text{detected rollback}}}{N_{\text{rollback attempts}}} \times 100\%, \\
+\text{FPR} &= \frac{N_{\text{normal rejected}}}{N_{\text{normal attempts}}} \times 100\%.
+\end{align}
+
+\section{Results and Discussion}
+All 29 \texttt{pytest} tests (including FIPS 180-4, RFC 4231, and NIST SP 800-38D standard test vectors) pass on Windows 11 (AMD64, 12 logical cores, Python 3.14.7, \texttt{cryptography 51.0.1}).
+
+\begin{table}[!t]
+\centering
+\caption{Measured Scenario Outcomes (20 Trials; T10: 10 Trials)}
+\begin{tabular}{lcc}
+\toprule
+Scenario & Basic & Protected \\
+\midrule
+T01 Valid first use & 20/20 accepted & 20/20 accepted \\
+T02 Direct replay & 0/20 accepted & 0/20 accepted \\
+T03 Tampered token & 0/20 accepted & 0/20 accepted \\
+T04 Wrong-device token & 0/20 accepted & 0/20 accepted \\
+T05 Wrong HMAC/AES key & 0/20 accepted & 0/20 accepted \\
+T06 Replay after rollback & 20/20 (RAR 100\%) & 0/20 (RAR 0\%) \\
+T07 Rollback detected & 0/20 (RDR 0\%) & 20/20 (RDR 100\%) \\
+T08 Local state tampering & 0/20 detected & 20/20 detected \\
+T09 Clean restart & 20/20 ok & 20/20 ok \\
+T10 Mid-commit crash & N/A & 10/10 recovered \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{End-to-End Durability and Overhead Metrics (100 Tx / Device)}
+\begin{tabular}{lrr}
+\toprule
+Metric & Basic & Protected \\
+\midrule
+Mean validation latency & 12.89 ms & 25.27 ms \\
+Median / p95 latency & 12.70 / 16.77 ms & 24.77 / 30.77 ms \\
+Throughput & 77.3 tx/s & 39.5 tx/s \\
+False positive rate (FPR) & 0.0\% (0/100) & 0.0\% (0/100) \\
+\texttt{tracemalloc} peak memory & 0.185 MB & 0.227 MB \\
+Storage after 100 tx & 10,992 B & 27,094 B \\
+Storage per transaction & 109.92 B & 270.94 B \\
+Durable writes per tx & 1.0 & 2.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without rollback, both validators reject 100\% of direct replays, tampered tokens, wrong-device tokens, and wrong-key tokens. Under snapshot rollback, Basic accepts 20/20 replays (RAR 100\%, RDR 0%), whereas Protected detects 20/20 rollbacks (RDR 100\%) and blocks all replays (RAR 0\%). Direct local state tampering (T08) is missed by Basic (0/20) but detected in 20/20 trials by Protected's SHA-256 hash chain. Mid-commit crash recovery succeeds in 10/10 trials.
+
+Pure in-memory HMAC-SHA-256 verification plus AES-256-GCM decryption takes only 0.0103~ms (96,697~ops/s) at 0~B memo and 0.0176~ms (56,736~ops/s) at 4096~B. End-to-end validation latency remains flat across 0~B to 4~KB payloads (~12~ms Basic vs ~25~ms Protected), confirming that filesystem \texttt{fsync} durability (two writes vs one) dominates protection cost rather than cryptography. Storage overhead is +161.02~B/tx for hash-chain digests and the 164~B counter record. Key limitations are the file-simulated trusted counter (requiring hardware RPMB/TPM/TEE in production) and linear ledger growth (requiring periodic pruning or checkpointing).
+
+\section{Conclusion}
+We implemented and evaluated Basic and Protected offline token authentication systems combining AES-256-GCM, HMAC-SHA-256, and a SHA-256 hash chain with a separate trusted counter. Under rollback, Basic accepts 100\% of replays while Protected detects 100\% of rollbacks and local state tampering, blocks all replays, and recovers from 100\% of mid-commit crashes with 0\% false positives. The real runtime price is one extra durable write (+12.38~ms on Windows 11 NTFS) and +161~B/tx of storage, whereas pure cryptography costs ~0.010~ms. Source code, demo, tests, and results are available at \url{https://github.com/Vuxyn/offline-token-lab} (release tag \texttt{v1.0.0}).
+
+\begin{thebibliography}{8}
+\bibitem{safkhani2022} M. Safkhani, S. Rostampour, Y. Bendavid, S. Sadeghi, and N. Bagheri, ``Improving RFID/IoT-based generalized ultra-lightweight mutual authentication protocols,'' \emph{J. Inf. Secur. Appl.}, vol. 67, p. 103194, 2022.
+\bibitem{fukami2024} A. Fukami, R. Buurke, and Z. Geradts, ``Exploiting RPMB authentication in a closed source TEE implementation,'' \emph{Forensic Sci. Int.: Digit. Investig.}, vol. 48, p. 301682, 2024.
+\bibitem{keshavarzi2025} S. Keshavarzi, G. Chockler, and A. Gotsman, ``TEE is not a healer: Rollback-resistant reliable storage,'' in \emph{Proc. 39th Int. Symp. Distributed Computing (DISC 2025)}, pp. 39:1--39:18, 2025.
+\bibitem{byeon2026} H. Byeon, ``A security analysis and lightweight hardening of the Authentication Chains protocol for the Internet of Things,'' \emph{Int. J. Saf. Secur. Eng.}, 2026.
+\bibitem{matetic2017} S. Matetic \emph{et al.}, ``ROTE: Rollback protection for trusted execution,'' in \emph{Proc. 26th USENIX Security Symp.}, pp. 1289--1306, 2017.
+\bibitem{fips198} National Institute of Standards and Technology, ``The Keyed-Hash Message Authentication Code (HMAC),'' \emph{FIPS PUB 198-1}, 2008.
+\bibitem{sp80038d} M. Dworkin, ``Recommendation for block cipher modes of operation: Galois/Counter Mode (GCM) and GMAC,'' \emph{NIST SP 800-38D}, 2007.
+\bibitem{lamport1981} L. Lamport, ``Password authentication with insecure communication,'' \emph{Commun. ACM}, vol. 24, no. 11, pp. 770--772, 1981.
+\end{thebibliography}
+
+\end{document}

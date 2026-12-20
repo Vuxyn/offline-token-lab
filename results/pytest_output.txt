@@ -1,0 +1,39 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\Mahesa\AppData\Local\Programs\Python\Python314\python.exe
+cachedir: .pytest_cache
+rootdir: D:\INFORMATICS\SEMESTER 5\CRYPTOGRAPHY AND INFORMATION SECURITY\Project-Crypto
+plugins: anyio-4.15.1, platformdirs-4.14.9, asyncio-1.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 29 items
+
+tests/test_crypto.py::test_key_bundle_enforces_length_and_separation PASSED [  3%]
+tests/test_crypto.py::test_load_keys_from_env_rejects_all_zero_placeholder PASSED [  6%]
+tests/test_crypto.py::test_load_keys_from_env_valid_hex PASSED           [ 10%]
+tests/test_crypto.py::test_aes_gcm_roundtrip_and_unique_nonces PASSED    [ 13%]
+tests/test_crypto.py::test_aes_gcm_rejects_wrong_key_aad_and_tampered_ciphertext PASSED [ 17%]
+tests/test_crypto.py::test_hmac_verification_and_tampering PASSED        [ 20%]
+tests/test_crypto.py::test_hash_chain_verification_and_tamper_detection PASSED [ 24%]
+tests/test_crypto.py::test_fips_180_4_sha256_standard_vector PASSED      [ 27%]
+tests/test_crypto.py::test_rfc_4231_hmac_sha256_standard_vectors PASSED  [ 31%]
+tests/test_crypto.py::test_nist_sp_800_38d_aes_256_gcm_standard_vectors PASSED [ 34%]
+tests/test_crypto.py::test_length_prefixed_domain_separation_prevents_boundary_collision PASSED [ 37%]
+tests/test_validators.py::test_t01_valid_token_first_use PASSED          [ 41%]
+tests/test_validators.py::test_t02_direct_replay_rejected_on_both PASSED [ 44%]
+tests/test_validators.py::test_stale_counter_with_new_token_id_rejected PASSED [ 48%]
+tests/test_validators.py::test_t03_tampered_token_rejected[ciphertext_hex] PASSED [ 51%]
+tests/test_validators.py::test_t03_tampered_token_rejected[hmac_hex] PASSED [ 55%]
+tests/test_validators.py::test_t03_tampered_token_rejected[nonce_hex] PASSED [ 58%]
+tests/test_validators.py::test_malformed_token_rejected PASSED           [ 62%]
+tests/test_validators.py::test_t04_wrong_device_token_rejected PASSED    [ 65%]
+tests/test_validators.py::test_t05_wrong_hmac_key_and_wrong_aes_key PASSED [ 68%]
+tests/test_validators.py::test_t06_t07_rollback_attack_defeats_basic_but_blocked_by_protected PASSED [ 72%]
+tests/test_validators.py::test_t08_local_state_tampering_detected_by_hash_chain PASSED [ 75%]
+tests/test_validators.py::test_t09_clean_restart_preserves_state PASSED  [ 79%]
+tests/test_validators.py::test_t10_mid_commit_crash_roll_forward_recovery PASSED [ 82%]
+tests/test_web_and_simulator.py::test_web_ui_served_and_state_endpoint PASSED [ 86%]
+tests/test_web_and_simulator.py::test_web_single_meter_keypad_redeem PASSED [ 89%]
+tests/test_web_and_simulator.py::test_web_guided_rollback_demo_endpoint PASSED [ 93%]
+tests/test_web_and_simulator.py::test_web_manual_issue_snapshot_rollback_and_attacks PASSED [ 96%]
+tests/test_web_and_simulator.py::test_simulator_live_demo_and_scenarios PASSED [100%]
+
+============================= 29 passed in 5.00s ==============================

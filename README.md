@@ -1,193 +1,181 @@
-# Analisis State Rollback Attack pada Sistem Autentikasi Token Offline Menggunakan HMAC-SHA-256
+# Offline Token Authentication Lab: Analysis of State Rollback Attacks
 
-**Student:** I Kadek Mahesa Permana Putra
-**NIM:** F1D02410052
-**Course:** Cryptography and Information Security (MKL1304132), Universitas Mataram
-**Lecturers:** Heri Wijayanto, S.T., M.T., Ph.D.; Ahmad Zafrullah Mardiansyah, S.T., M.Eng.
+- **Student Name**: I Kadek Mahesa Permana Putra
+- **Student ID**: F1D02410052
+- **Course**: Cryptography and Information Security (MKL1304132)
+- **Institution**: Department of Informatics Engineering, Faculty of Engineering, University of Mataram
+- **Repository URL**: https://github.com/Vuxyn/offline-token-lab
+- **Release Tag**: `v1.0.0`
 
-> AI assistance disclosure: AI tools were used as an aid in writing code,
-> tests, and documentation for this repository. All results reported here
-> were produced by actually running the code; no test result, metric, or
-> reference was fabricated. The author is responsible for the accuracy of
-> the code, sources, and results.
+## 1. Overview and Objectives
 
-## Objectives
+Offline token authentication enables disconnected devices (such as prepaid electricity meters and IoT access controllers) to verify digital tokens locally without contacting a central server. While `HMAC-SHA-256` and `AES-256-GCM` guarantee token authenticity, integrity, and confidentiality, they cannot by themselves prevent **state rollback attacks**: if an attacker restores a device's local storage to an earlier snapshot, previously spent tokens appear unused and are accepted again even though their cryptographic MACs verify cleanly.
 
-Build and evaluate, by experiment, two offline token-authentication
-systems that differ only in rollback protection:
+This project designs, implements, and experimentally evaluates two comparable offline token authentication systems:
 
-1. **Basic System** -- token authentication with HMAC-SHA-256 and a
-   local used-token registry. Vulnerable to state rollback by design.
-2. **Protected System** -- the same base plus a trusted counter kept
-   separate from local state, a SHA-256 hash chain for state integrity,
-   rollback detection, and a crash-safe recovery handler.
+1. **Basic System (`BasicDeviceValidator`)**: Authenticates tokens with Encrypt-then-MAC (`AES-256-GCM` + `HMAC-SHA-256`) and stores anti-replay state (used-token registry and monotonic counter) in durable local storage only.
+2. **Protected System (`ProtectedDeviceValidator`)**: Adds a **SHA-256 hash chain** over every committed ledger transition and binds the state version and chain head to a separately stored **Trusted Counter**, complete with atomic persistence and roll-forward recovery for mid-commit crashes.
 
-The experiment answers: how does a state rollback affect the
-effectiveness of HMAC-based anti-replay, and how effectively does the
-protection mechanism detect it? The system is a **simulation only**; it
-never touches any real prepaid-token system.
+## 2. Key Features
 
-## Features
+- **Three Standard Cryptographic Primitives**:
+  - `AES-256-GCM` (NIST SP 800-38D): 256-bit key, fresh 96-bit CSPRNG nonce per token, 128-bit authentication tag, and length-prefixed AAD (`device_id`, `token_id`).
+  - `HMAC-SHA-256` (NIST FIPS 198-1): Separate 256-bit key, length-prefixed Encrypt-then-MAC envelope, verified in constant time via `hmac.compare_digest`.
+  - `SHA-256 Hash Chain` (NIST FIPS 180-4): Tamper-evident history binding each committed state to its predecessor (`head_i = SHA-256(head_{i-1} || "|" || counter || "|" || token_id || "|" || balance_after)`).
+- **One-Command Interactive Web Demo**: Local FastAPI dashboard (`python run_demo.py`) for side-by-side live comparison of Basic vs Protected devices, one-click guided rollback demonstration, manual snapshot/restore, tampering simulations, crash recovery, and in-browser experiment runner.
+- **CLI Demo & Reproducible Benchmark Runner**: Terminal live demonstration (`python run_demo.py --cli`) and full automated security + performance evaluation (`python run_demo.py --benchmark`).
+- **Comprehensive Automated Test Suite**: 29 `pytest` tests covering official FIPS 180-4 / RFC 4231 / NIST SP 800-38D cryptographic test vectors, domain separation, positive functionality, wrong keys, tampering, replay, rollback, local state modification, restart, crash recovery, and Web API endpoints (raw output saved in [results/pytest_output.txt](results/pytest_output.txt)).
 
-- Token issuance and offline validation (no network needed at validation).
-- Encrypt-then-MAC tokens: AES-256-GCM payload + HMAC-SHA-256 envelope.
-- Strictly increasing per-device counter plus a used-token registry
-  (two independent anti-replay layers).
-- SHA-256 hash chain over the whole transaction history; any alteration
-  of the log or the stored head is detectable.
-- Trusted counter (separate file) as the rollback reference on the
-  Protected device; local version lower than trusted version = rollback.
-- Atomic durable commits (write temp file + fsync + os.replace +
-  directory fsync), so a crash can never leave a half-written state.
-- Crash-mid-commit simulation and roll-forward recovery on restart.
-- Attack simulator: replay, token tampering (ciphertext / MAC /
-  token-id), state rollback (snapshot restore), device restart.
-- Benchmark that runs scenarios T01-T07 and writes measured metrics to
-  `evaluation/results.md`.
+## 3. Architecture
 
-## Algorithms
+![System Architecture](docs/architecture.svg)
 
-| # | Primitive / mechanism | Use | Parameters |
-|---|---|---|---|
-| 1 | HMAC-SHA-256 (RFC 2104) | Token authentication, encrypt-then-MAC over device id, token id, nonce, ciphertext | 32-byte key, constant-time compare |
-| 2 | SHA-256 hash chain | State integrity; `head_i = SHA-256(head_{i-1} \|\| counter \|\| token_id \|\| balance_after)` | genesis `SHA-256("GENESIS\|" + device_id)` |
-| 3 | AES-256-GCM | Confidentiality of the token payload (`{"credit", "counter"}`) | 32-byte key, 12-byte random nonce, 16-byte tag |
+Full architectural specifications, threat model, key separation rules, and roll-forward crash recovery details are documented in [docs/architecture.md](docs/architecture.md).
 
-Key management (lab): two independent 32-byte keys generated with
-`secrets.token_bytes` and stored in `data/keys.json` (mode 0600). In
-production these would be provisioned through a secure channel, never
-generated on first boot.
+### Repository Structure
 
-## Architecture
-
-```
-offline-token-lab/
-  main.py                  CLI: demo | bench | attack
-  core/
-    crypto.py              HMAC-SHA-256, AES-256-GCM, hash chain, keys
-    token_generator.py     Token format + issuance
-    token_validator.py     Stateless MAC/decrypt/payload checks
-  devices/
-    basic_device.py        Basic device (local state only)
-    protected_device.py    Protected device (+ trusted counter, boot
-                           check, rollback detection, recovery)
-  storage/
-    local_state.py         JSON state file, atomic writes, hash chain
-    trusted_counter.py     Separate trusted (counter, chain head) file
-    snapshot.py            Snapshot / restore (the rollback mechanism)
-  attacks/
-    replay.py  tampering.py  rollback.py
-  evaluation/
-    benchmark.py           Runs T01-T07, measures metrics
-    metrics.py             Rate / latency / memory computations
-    results.md             Measured results (generated by bench)
-  tests/                   pytest suite (T01-T07 + crypto + devices)
+```text
+.
+|-- src/
+|   |-- config.py          # 256-bit key separation and environment loading
+|   |-- crypto.py          # AES-256-GCM, HMAC-SHA-256, SHA-256 hash chain
+|   |-- models.py          # Token, LocalState, LedgerEntry, TrustedCounter, ValidationResult
+|   |-- issuer.py          # Offline token generator
+|   |-- storage.py         # Atomic write-tmp + fsync + replace persistence and snapshots
+|   |-- validator.py       # BasicDeviceValidator and ProtectedDeviceValidator
+|   |-- simulator.py       # Attack simulator (T01-T10) and performance/scaling benchmarks
+|   |-- cli.py             # CLI demo and benchmark report/chart generator
+|   `-- web/               # FastAPI server and interactive HTML/CSS/JS dashboard
+|-- tests/                 # 29 pytest unit, standard-vector, security, and integration tests
+|-- results/               # Generated JSON/Markdown/pytest reports and PNG charts
+|-- docs/                  # Architecture diagram (SVG) and threat model documentation
+|-- examples/              # Sample token JSON and sample CLI demo transcript
+|-- paper/                 # IEEE two-column conference paper source and PDF builder
+|-- run_demo.py            # Single-command launcher (Web UI, CLI, Benchmark)
+|-- FinalProject_F1D02410052.pdf
+|-- requirements.txt
+|-- .env.example
+`-- .gitignore
 ```
 
-Token wire format (JSON):
+## 4. Prerequisites and Installation
 
-```json
-{
-  "device_id": "DEV-001",
-  "token_id": "T-0000001",
-  "nonce": "<base64, 12 bytes>",
-  "ciphertext": "<base64, AES-256-GCM of {\"credit\": int, \"counter\": int}>",
-  "mac": "<hex, HMAC-SHA-256>"
-}
-```
-
-Validation order: verify HMAC (constant-time) -> decrypt payload ->
-device id match -> counter strictly greater than last accepted ->
-token id not in used registry -> commit (balance, registry, counter,
-hash chain) -> Protected only: advance trusted counter.
-
-Commit order on the Protected device (crash safety): local state is
-committed first, then the trusted counter. A crash in between leaves
-local exactly one valid step ahead; the next boot detects this,
-verifies the chain, and rolls the trusted counter forward
-(`CRASH_RECOVERED`). A local state older than the trusted counter is a
-rollback (`ROLLBACK_DETECTED`) and all tokens are refused.
-
-## Prerequisites
-
-- Python 3.10+ (developed and measured on Python 3.12.3, Linux x86_64)
-- pip
-
-## Installation
+- Python 3.10 or newer (tested on Python 3.14.7 with `cryptography 51.0.1` on Windows 11).
 
 ```bash
+# 1. Clone the repository
+git clone https://github.com/Vuxyn/offline-token-lab.git
 cd offline-token-lab
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+
+# 2. (Optional) Create and activate a virtual environment
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source .venv/bin/activate
+
+# 3. Install dependencies
+python -m pip install -r requirements.txt
 ```
 
-## Configuration
+## 5. Configuration
 
-No configuration file is needed. Keys are generated automatically on
-first run into `data/keys.json` (mode 0600). To start from scratch,
-delete the `data/` directory. Device state is kept under temporary
-directories during benchmarks and under `data/` for the demo.
+By default, the demo and benchmark tools generate fresh ephemeral 256-bit keys in memory per session so no real keys are stored in the repository.
 
-## User manual
+If you want to supply persistent local keys via environment variables:
+
+1. Copy `.env.example` to `.env` (`.env` is excluded by `.gitignore`).
+2. Generate two distinct 32-byte keys locally:
+   ```bash
+   python -c "import secrets; print('HMAC:', secrets.token_hex(32)); print('AES :', secrets.token_hex(32))"
+   ```
+3. Populate `OFFLINE_TOKEN_HMAC_KEY_HEX` and `OFFLINE_TOKEN_AES_KEY_HEX`. All-zero placeholder keys and identical HMAC/AES keys are rejected automatically by `src/config.py`.
+
+## 6. User Manual (Easy Demo Guide)
+
+### Option A: Interactive Web Dashboard (Recommended for Live Demo)
 
 ```bash
-# Guided demo on one device (valid, replay, tamper, wrong device, rollback)
-.venv/bin/python main.py demo --device basic
-.venv/bin/python main.py demo --device protected
-
-# Full benchmark: T01-T07, 20 trials per scenario, 100 latency runs.
-# Regenerates evaluation/results.md with the measured numbers.
-.venv/bin/python main.py bench
-.venv/bin/python main.py bench --trials 20 --latency-runs 100
-
-# One attack scenario, N trials
-.venv/bin/python main.py attack --device protected --type rollback --trials 20
-.venv/bin/python main.py attack --device basic --type replay --trials 20
+python run_demo.py
 ```
 
-## Testing
+This starts a local server at `http://127.0.0.1:8000` and opens your browser automatically.
+
+- **Fastest 10-second demo**: Click **"Run Guided State Rollback Demo"**. The dashboard automatically:
+  1. Issues and redeems Token #1 (+100 credit) on both devices.
+  2. Captures a local storage snapshot at state v1.
+  3. Issues and redeems Token #2 (+125 credit, balance = 225).
+  4. Restores the local storage snapshot back to v1 (simulating disk/flash rollback).
+  5. Replays Token #2: the **Basic** device accepts the replay (HMAC passes, total credit dispensed jumps to 350 - double-spend), while the **Protected** device blocks it with `ROLLBACK_DETECTED` (total credit dispensed stays 225).
+- **Manual step-by-step demo**: Use the Issuer form, **Take Local Snapshot**, **Restore Local Snapshot**, and individual attack buttons (**Replay**, **Tamper Ciphertext**, **Wrong Device**, **Wrong Secret Key**, **Tamper Local State**, **Mid-Commit Crash + Recovery**).
+- **In-browser evaluation**: Click **"Run Full Experiment Suite"** to execute all T01-T10 scenarios and 100-tx benchmarks live.
+
+To run without auto-opening a browser or on a custom port:
+```bash
+python run_demo.py --port 8080 --no-browser
+```
+
+### Option B: Terminal CLI Live Demo
 
 ```bash
-.venv/bin/python -m pytest tests/ -v
+python run_demo.py --cli
 ```
 
-40 tests, covering the three primitives (HMAC determinism/keying,
-AES-GCM round-trip and tamper rejection, hash-chain verification),
-both devices, all three attack simulators, and scenarios T01-T07
-(3 trials each; the 20-trial runs are in the benchmark).
+Prints the complete 5-step side-by-side rollback demonstration directly in the terminal (see sample transcript in [examples/sample_demo_output.txt](examples/sample_demo_output.txt)).
 
-Measured results (from `evaluation/results.md`, generated
-2026-12-18; re-run `main.py bench` to reproduce):
+### Option C: Reproduce All Benchmarks and Charts
 
-| Metric | Basic | Protected |
-|---|---|---|
-| T01 valid first use accepted | 20/20 | 20/20 |
-| T02 replay acceptance rate (no rollback) | 0% | 0% |
-| T03 tampered accepted | 0/20 | 0/20 |
-| T04 wrong-device accepted | 0/20 | 0/20 |
-| Replay acceptance rate **after rollback** | **100% (20/20)** | **0% (0/20)** |
-| Rollback detection rate | 0% (0/20) | **100% (20/20)** |
-| T07 clean restart ok | 20/20 | 20/20 |
-| T07b crash mid-commit recovered | n/a | 10/10 |
-| Auth latency mean (n=100) | 2.94 ms | 2.97 ms |
-| Auth latency p95 (n=100) | 4.26 ms | 4.49 ms |
-| False positive rate | 0% | 0% |
-| Storage after 100 tx | 21,298 B (213.0 B/tx) | 21,446 B (214.5 B/tx) |
+```bash
+python run_demo.py --benchmark
+```
+
+Runs all 10 security/resilience scenarios, 100-transaction durability benchmarks, payload-size scaling benchmarks (0 B to 4096 B), and pure in-memory cryptographic microbenchmarks, saving fresh outputs to `results/`:
+- [results/experiment_results.json](results/experiment_results.json)
+- [results/experiment_report.md](results/experiment_report.md)
+- [results/pytest_output.txt](results/pytest_output.txt)
+- [results/security_comparison.png](results/security_comparison.png)
+- [results/latency_scaling.png](results/latency_scaling.png)
+
+## 7. Automated Testing and Summary of Results
+
+Run the full automated `pytest` suite (29 positive, negative, and official standard-vector test cases; see the Threat-to-Test matrix in [docs/architecture.md](docs/architecture.md) and raw log in [results/pytest_output.txt](results/pytest_output.txt)):
+
+```bash
+python -m pytest -v
+```
+
+### Summary of Measured Results (Windows 11, Python 3.14.7, cryptography 51.0.1)
+
+| Scenario | Basic | Protected | Outcome |
+| :--- | :---: | :---: | :--- |
+| T01 Valid token, first use (20 trials) | 20/20 accepted | 20/20 accepted | Normal functionality verified |
+| T02 Direct replay without rollback (20 trials) | 0/20 accepted | 0/20 accepted | Both reject replays |
+| T03 Tampered token: ciphertext/HMAC/nonce/tag (20 trials) | 0/20 accepted | 0/20 accepted | Both reject tampering |
+| T04 Wrong-device token (20 trials) | 0/20 accepted | 0/20 accepted | Both reject wrong device |
+| T05 Wrong HMAC or AES key (20 trials) | 0/20 accepted | 0/20 accepted | Both reject wrong keys |
+| T06 Replay after local state rollback (20 trials) | 20/20 accepted (RAR 100%) | 0/20 accepted (RAR 0%) | Rollback defeats Basic |
+| T07 Rollback detection rate (20 trials) | 0/20 detected (RDR 0%) | 20/20 detected (RDR 100%) | Protected detects all rollbacks |
+| T08 Direct local state tampering (20 trials) | 0/20 detected (0%) | 20/20 detected (100%) | Hash chain catches local edits |
+| T09 Clean restart + new token (20 trials) | 20/20 ok | 20/20 ok | Durable persistence verified |
+| T10 Mid-commit crash recovery (10 trials) | N/A | 10/10 recovered | Roll-forward prevents double-accept |
+
+| Performance Metric (100 Fresh Valid Tokens) | Basic | Protected |
+| :--- | :---: | :---: |
+| Mean end-to-end latency (with `fsync`) | 12.89 ms | 25.27 ms |
+| Median / p95 latency | 12.70 / 16.77 ms | 24.77 / 30.77 ms |
+| Throughput | 77.3 tx/s | 39.5 tx/s |
+| Pure in-memory crypto (verify + decrypt, 0 B memo) | 0.0103 ms (96,697 ops/s) | 0.0103 ms (96,697 ops/s) |
+| False positive rate (FPR) | 0.0% (0/100) | 0.0% (0/100) |
+| `tracemalloc` peak memory | 0.185 MB | 0.227 MB |
+| Storage after 100 tx (bytes / tx) | 10,992 B (109.92 B/tx) | 27,094 B (270.94 B/tx) |
 | Durable writes per accepted tx | 1.0 | 2.0 |
 
-Latency includes the durable commit (fsync + atomic rename) on every
-accepted token, so it is disk-bound rather than crypto-bound.
+## 8. Limitations
 
-## Limitations
+1. **Simulated Trusted Counter**: In this laboratory prototype, `trusted_counter.json` is stored in a separate directory on the same host machine. An attacker with full host root privileges could roll back both files. Production deployments require a hardware trust anchor such as eMMC RPMB, a Secure Element, TPM NV monotonic counter, or TEE-backed storage.
+2. **Linear Ledger Growth**: Storing the full hash-chained ledger grows linearly at ~271 bytes per transaction. Long-lived embedded devices should implement periodic signed checkpointing and ledger pruning.
+3. **Storage-Dominated Latency**: Absolute latency figures (~12.9 ms Basic vs ~25.3 ms Protected) depend on host filesystem `fsync` behavior (Windows 11 NTFS in our measurements). Pure cryptography accounts for less than 0.1% of total validation time (~0.010 ms), while the second durable write explains the ~2x latency factor.
 
-- **Simulation only.** The trusted counter is a separate file in this
-  lab. On a single machine an attacker with full control could roll
-  back both files. Real protection requires a hardware monotonic
-  counter, RPMB, or a secure element.
-- No protection against key theft (side-channel, hardware attacks) is
-  modelled; keys are assumed secret.
-- The token counter must be strictly increasing per device; tokens are
-  single-use and bound to one device id.
-- The transaction log grows linearly with the number of accepted
-  tokens (about 213 bytes per transaction in the state file).
-- The lab has a CLI only; no GUI yet.
+## 9. AI Assistance Disclosure
+
+In accordance with the course academic integrity guidelines (RTM Section 11), AI coding assistance was used as a development and editing aid during software implementation, test scaffolding, interactive dashboard creation, and documentation refinement. All cryptographic design choices, threat model assumptions, code verification, experimental executions, test results, and cited scholarly references were reviewed and validated directly by the author (`I Kadek Mahesa Permana Putra`, `F1D02410052`). No experimental measurements or citations were fabricated; all metrics reported in this repository and accompanying conference paper were generated directly by executing the codebase in this repository.

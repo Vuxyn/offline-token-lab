@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "device_id": "METER-001",
+  "token_id": "TOK-738F4B8BAC76",
+  "nonce_hex": "857742ad018a76f4bf797a29",
+  "ciphertext_hex": "849fb598ada9d81c9741caa7b8a31b8349810b0541f74bffb6e1c005e166a87ba343d12bc3144ba47e2ccf794fc1e5c699dc96ae728968a837c75371432505003f88d7b555f874bd14",
+  "hmac_hex": "7fce1ade2c847077dcb215980daedca31e2c7e31d704a8d5a98cf24eff204cce"
+}

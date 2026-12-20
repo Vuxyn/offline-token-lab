@@ -1,0 +1,346 @@
+{
+  "environment": {
+    "timestamp_utc": "2026-12-19T07:04:36.043559+00:00",
+    "os": "Windows 11",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "cpu_count_logical": 12,
+    "python_version": "3.14.7",
+    "cryptography_version": "51.0.1",
+    "process_rss_mb_start": 40.11,
+    "process_rss_mb_end": 42.75
+  },
+  "security_scenarios": {
+    "T01_valid_first_use": {
+      "name": "Valid token, first use",
+      "trials": 20,
+      "basic_accepted": 20,
+      "protected_accepted": 20,
+      "expected": "Both accept all",
+      "passed": true
+    },
+    "T02_replay_no_rollback": {
+      "name": "Direct token replay (without rollback)",
+      "trials": 20,
+      "basic_accepted": 0,
+      "protected_accepted": 0,
+      "expected": "Both reject all",
+      "passed": true
+    },
+    "T03_tampered_token": {
+      "name": "Tampered token (ciphertext, HMAC, nonce, tag)",
+      "trials": 20,
+      "basic_accepted": 0,
+      "protected_accepted": 0,
+      "expected": "Both reject all (HMAC/GCM failure)",
+      "passed": true
+    },
+    "T04_wrong_device": {
+      "name": "Wrong-device token",
+      "trials": 20,
+      "basic_accepted": 0,
+      "protected_accepted": 0,
+      "expected": "Both reject all (WRONG_DEVICE)",
+      "passed": true
+    },
+    "T05_wrong_key": {
+      "name": "Wrong key (invalid HMAC key or AES key)",
+      "trials": 20,
+      "basic_accepted": 0,
+      "protected_accepted": 0,
+      "expected": "Both reject all (HMAC_INVALID / DECRYPTION_FAILED)",
+      "passed": true
+    },
+    "T06_replay_after_rollback": {
+      "name": "Replay after local state rollback",
+      "trials": 20,
+      "basic_accepted": 20,
+      "protected_accepted": 0,
+      "basic_rar_pct": 100.0,
+      "protected_rar_pct": 0.0,
+      "expected": "Basic accepts (vulnerable); Protected rejects all",
+      "passed": true
+    },
+    "T07_rollback_detection": {
+      "name": "Rollback detection rate (RDR)",
+      "trials": 20,
+      "basic_detected": 0,
+      "protected_detected": 20,
+      "basic_rdr_pct": 0.0,
+      "protected_rdr_pct": 100.0,
+      "expected": "Basic 0%; Protected 100%",
+      "passed": true
+    },
+    "T08_local_state_tampering": {
+      "name": "Direct local state tampering (hash chain check)",
+      "trials": 20,
+      "basic_detected": 0,
+      "protected_detected": 20,
+      "expected": "Basic 0% detected; Protected 100% detected (STATE_TAMPERED)",
+      "passed": true
+    },
+    "T09_clean_restart": {
+      "name": "Clean restart followed by new valid token",
+      "trials": 20,
+      "basic_ok": 20,
+      "protected_ok": 20,
+      "expected": "Both recover cleanly and accept new token",
+      "passed": true
+    },
+    "T10_mid_commit_crash_recovery": {
+      "name": "Mid-commit crash roll-forward recovery (Protected)",
+      "trials": 10,
+      "protected_ok": 10,
+      "expected": "Protected recovers via roll-forward, rejects replay, accepts next token",
+      "passed": true
+    }
+  },
+  "performance_100tx": {
+    "basic": {
+      "device_type": "basic",
+      "num_tokens": 100,
+      "memo_size_bytes": 0,
+      "mean_latency_ms": 12.8916,
+      "median_latency_ms": 12.698,
+      "p95_latency_ms": 16.7736,
+      "min_latency_ms": 4.986,
+      "max_latency_ms": 19.3463,
+      "throughput_tx_per_s": 77.3,
+      "false_positive_count": 0,
+      "false_positive_rate_pct": 0.0,
+      "tracemalloc_peak_mb": 0.1854,
+      "storage_total_bytes": 10992,
+      "storage_per_tx_bytes": 109.92,
+      "durable_writes_total": 100,
+      "durable_writes_per_tx": 1.0
+    },
+    "protected": {
+      "device_type": "protected",
+      "num_tokens": 100,
+      "memo_size_bytes": 0,
+      "mean_latency_ms": 25.2667,
+      "median_latency_ms": 24.7721,
+      "p95_latency_ms": 30.7699,
+      "min_latency_ms": 10.3293,
+      "max_latency_ms": 39.2845,
+      "throughput_tx_per_s": 39.46,
+      "false_positive_count": 0,
+      "false_positive_rate_pct": 0.0,
+      "tracemalloc_peak_mb": 0.2267,
+      "storage_total_bytes": 27094,
+      "storage_per_tx_bytes": 270.94,
+      "durable_writes_total": 200,
+      "durable_writes_per_tx": 2.0
+    },
+    "overhead": {
+      "mean_latency_ms": 12.3751,
+      "storage_per_tx_bytes": 161.02,
+      "storage_total_bytes": 16102,
+      "durable_writes_per_tx": 1.0
+    }
+  },
+  "payload_scaling": [
+    {
+      "memo_size_bytes": 0,
+      "repetitions": 50,
+      "basic_mean_ms": 12.8896,
+      "protected_mean_ms": 24.4911,
+      "latency_overhead_ms": 11.6015,
+      "basic_throughput_tx_s": 77.32,
+      "protected_throughput_tx_s": 40.74
+    },
+    {
+      "memo_size_bytes": 256,
+      "repetitions": 50,
+      "basic_mean_ms": 11.5988,
+      "protected_mean_ms": 24.5008,
+      "latency_overhead_ms": 12.902,
+      "basic_throughput_tx_s": 85.96,
+      "protected_throughput_tx_s": 40.72
+    },
+    {
+      "memo_size_bytes": 1024,
+      "repetitions": 50,
+      "basic_mean_ms": 12.004,
+      "protected_mean_ms": 25.4043,
+      "latency_overhead_ms": 13.4003,
+      "basic_throughput_tx_s": 83.06,
+      "protected_throughput_tx_s": 39.27
+    },
+    {
+      "memo_size_bytes": 4096,
+      "repetitions": 50,
+      "basic_mean_ms": 12.4667,
+      "protected_mean_ms": 24.4651,
+      "latency_overhead_ms": 11.9984,
+      "basic_throughput_tx_s": 79.97,
+      "protected_throughput_tx_s": 40.78
+    }
+  ],
+  "crypto_microbenchmark": [
+    {
+      "memo_size_bytes": 0,
+      "crypto_envelope_bytes": 86,
+      "repetitions": 500,
+      "issue_mean_ms": 0.0121,
+      "verify_decrypt_mean_ms": 0.0103,
+      "verify_throughput_ops_s": 96696.8
+    },
+    {
+      "memo_size_bytes": 256,
+      "crypto_envelope_bytes": 352,
+      "repetitions": 500,
+      "issue_mean_ms": 0.0122,
+      "verify_decrypt_mean_ms": 0.0104,
+      "verify_throughput_ops_s": 95973.0
+    },
+    {
+      "memo_size_bytes": 1024,
+      "crypto_envelope_bytes": 1120,
+      "repetitions": 500,
+      "issue_mean_ms": 0.0172,
+      "verify_decrypt_mean_ms": 0.0139,
+      "verify_throughput_ops_s": 71989.1
+    },
+    {
+      "memo_size_bytes": 4096,
+      "crypto_envelope_bytes": 4192,
+      "repetitions": 500,
+      "issue_mean_ms": 0.0225,
+      "verify_decrypt_mean_ms": 0.0176,
+      "verify_throughput_ops_s": 56735.7
+    }
+  ],
+  "live_demo": {
+    "device_id": "METER-001",
+    "summary": {
+      "basic_replayed_accepted": true,
+      "basic_total_credit_dispensed": 350,
+      "protected_replayed_accepted": false,
+      "protected_status": "ROLLBACK_DETECTED",
+      "protected_total_credit_dispensed": 225
+    },
+    "steps": [
+      {
+        "step": "1. Redeem Token #1 (+100 credit)",
+        "token_id": "TOK-BD8896293778",
+        "basic": {
+          "accepted": true,
+          "status": "ACCEPTED",
+          "message": "Token accepted on Basic device (+100 credit)",
+          "device_type": "basic",
+          "token_id": "TOK-BD8896293778",
+          "counter": 1,
+          "credit": 100,
+          "balance_after": 100,
+          "state_version": 1,
+          "state_head": null,
+          "latency_ms": 4.7197,
+          "rollback_detected": false,
+          "hmac_verified": true,
+          "recovered_from_crash": false
+        },
+        "protected": {
+          "accepted": true,
+          "status": "ACCEPTED",
+          "message": "Token accepted on Protected device (+100 credit)",
+          "device_type": "protected",
+          "token_id": "TOK-BD8896293778",
+          "counter": 1,
+          "credit": 100,
+          "balance_after": 100,
+          "state_version": 1,
+          "state_head": "9fcbff410bc209c5d294477966d4a9165c73f2b09200b1894c5cee8e3f8951e8",
+          "latency_ms": 8.9183,
+          "rollback_detected": false,
+          "hmac_verified": true,
+          "recovered_from_crash": false
+        }
+      },
+      {
+        "step": "2. Attacker snapshots local storage (balance=100, version=1)",
+        "basic_snapshot_version": 1,
+        "protected_snapshot_version": 1
+      },
+      {
+        "step": "3. Redeem Token #2 (+125 credit) -> balance becomes 225",
+        "token_id": "TOK-47817AF5DD15",
+        "basic": {
+          "accepted": true,
+          "status": "ACCEPTED",
+          "message": "Token accepted on Basic device (+125 credit)",
+          "device_type": "basic",
+          "token_id": "TOK-47817AF5DD15",
+          "counter": 2,
+          "credit": 125,
+          "balance_after": 225,
+          "state_version": 2,
+          "state_head": null,
+          "latency_ms": 4.6808,
+          "rollback_detected": false,
+          "hmac_verified": true,
+          "recovered_from_crash": false
+        },
+        "protected": {
+          "accepted": true,
+          "status": "ACCEPTED",
+          "message": "Token accepted on Protected device (+125 credit)",
+          "device_type": "protected",
+          "token_id": "TOK-47817AF5DD15",
+          "counter": 2,
+          "credit": 125,
+          "balance_after": 225,
+          "state_version": 2,
+          "state_head": "3403a8f3c70de8fcb24424de09f0c6860ccb2496ae349a193ba3f8cb8f68e89b",
+          "latency_ms": 13.3807,
+          "rollback_detected": false,
+          "hmac_verified": true,
+          "recovered_from_crash": false
+        }
+      },
+      {
+        "step": "4. Attacker restores local storage snapshot (state rolled back to v1)",
+        "basic_state_after_restore": 1,
+        "protected_local_version": 1,
+        "protected_trusted_counter_version": 2
+      },
+      {
+        "step": "5. Attacker replays Token #2 (+125 credit) after rollback",
+        "token_id": "TOK-47817AF5DD15",
+        "basic": {
+          "accepted": true,
+          "status": "ACCEPTED",
+          "message": "Token accepted on Basic device (+125 credit)",
+          "device_type": "basic",
+          "token_id": "TOK-47817AF5DD15",
+          "counter": 2,
+          "credit": 125,
+          "balance_after": 225,
+          "state_version": 2,
+          "state_head": null,
+          "latency_ms": 5.1484,
+          "rollback_detected": false,
+          "hmac_verified": true,
+          "recovered_from_crash": false
+        },
+        "protected": {
+          "accepted": false,
+          "status": "ROLLBACK_DETECTED",
+          "message": "State rollback detected: local state version is v1 (counter=1) while trusted counter is v2 (counter=2)",
+          "device_type": "protected",
+          "token_id": "TOK-47817AF5DD15",
+          "counter": 2,
+          "credit": 125,
+          "balance_after": 100,
+          "state_version": 1,
+          "state_head": "9fcbff410bc209c5d294477966d4a9165c73f2b09200b1894c5cee8e3f8951e8",
+          "latency_ms": 0.7296,
+          "rollback_detected": true,
+          "hmac_verified": true,
+          "recovered_from_crash": false
+        }
+      }
+    ]
+  }
+}

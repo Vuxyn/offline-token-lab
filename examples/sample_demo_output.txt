@@ -1,0 +1,30 @@
+﻿==============================================================================
+OFFLINE TOKEN AUTHENTICATION LAB - LIVE STATE ROLLBACK DEMO
+==============================================================================
+
+[ 1. Redeem Token #1 (+100 credit) ]
+  Basic Device     : status=ACCEPTED           accepted=True  hmac_ok=True  balance=100
+  Protected Device : status=ACCEPTED           accepted=True  hmac_ok=True  balance=100
+
+[ 2. Attacker snapshots local storage (balance=100, version=1) ]
+  basic_snapshot_version: 1
+  protected_snapshot_version: 1
+
+[ 3. Redeem Token #2 (+125 credit) -> balance becomes 225 ]
+  Basic Device     : status=ACCEPTED           accepted=True  hmac_ok=True  balance=225
+  Protected Device : status=ACCEPTED           accepted=True  hmac_ok=True  balance=225
+
+[ 4. Attacker restores local storage snapshot (state rolled back to v1) ]
+  basic_state_after_restore: 1
+  protected_local_version: 1
+  protected_trusted_counter_version: 2
+
+[ 5. Attacker replays Token #2 (+125 credit) after rollback ]
+  Basic Device     : status=ACCEPTED           accepted=True  hmac_ok=True  balance=225
+  Protected Device : status=ROLLBACK_DETECTED  accepted=False hmac_ok=True  balance=100
+
+------------------------------------------------------------------------------
+SUMMARY
+  Basic Device     : replay accepted = True, total credit dispensed = 350 (DOUBLE-SPEND!)
+  Protected Device : replay accepted = False, status = ROLLBACK_DETECTED, total credit dispensed = 225 (PROTECTED)
+==============================================================================

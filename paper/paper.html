@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Analysis of State Rollback Attacks on Offline Token Authentication Using HMAC-SHA-256</title>
+  <style>
+    @page {
+      size: letter;
+      margin: 0.68in 0.58in 0.72in 0.58in;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-size: 9.2pt;
+      line-height: 1.24;
+      color: #000000;
+      text-align: justify;
+      hyphens: auto;
+    }
+
+    .title-block {
+      text-align: center;
+      margin-bottom: 12pt;
+    }
+
+    .paper-title {
+      font-size: 20pt;
+      font-weight: 400;
+      line-height: 1.15;
+      margin: 0 0 8pt 0;
+    }
+
+    .author-name {
+      font-size: 10.5pt;
+      margin: 0 0 2pt 0;
+    }
+
+    .author-affil {
+      font-size: 9.2pt;
+      font-style: italic;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .author-meta {
+      font-size: 9pt;
+      font-style: normal;
+      margin: 2pt 0 0 0;
+    }
+
+    .two-col {
+      column-count: 2;
+      column-gap: 0.22in;
+      column-fill: balance;
+    }
+
+    .abstract {
+      font-size: 8.7pt;
+      font-weight: 700;
+      line-height: 1.22;
+      margin: 0 0 6pt 0;
+    }
+
+    .abstract-label {
+      font-style: italic;
+    }
+
+    .keywords {
+      font-size: 8.7pt;
+      font-weight: 700;
+      line-height: 1.22;
+      margin: 0 0 10pt 0;
+    }
+
+    .keywords-label {
+      font-style: italic;
+    }
+
+    h2 {
+      font-size: 9.5pt;
+      font-weight: 400;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.3pt;
+      margin: 9pt 0 4pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    h3 {
+      font-size: 9.2pt;
+      font-weight: 400;
+      font-style: italic;
+      text-align: left;
+      margin: 6pt 0 2pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 4.5pt 0;
+      text-indent: 1em;
+    }
+
+    p.no-indent {
+      text-indent: 0;
+    }
+
+    .eq {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 4pt 0 5pt 0;
+      font-size: 8.8pt;
+      break-inside: avoid;
+    }
+
+    .eq-body {
+      flex: 1;
+      text-align: center;
+      font-style: italic;
+    }
+
+    .eq-num {
+      font-style: normal;
+      margin-left: 6pt;
+      white-space: nowrap;
+    }
+
+    .figure {
+      margin: 6pt 0 7pt 0;
+      text-align: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .figure img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto 3pt auto;
+    }
+
+    .caption {
+      font-size: 8pt;
+      line-height: 1.2;
+      text-align: left;
+      margin: 0;
+      text-indent: 0;
+    }
+
+    .table-wrap {
+      margin: 6pt 0 7pt 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .table-title {
+      font-size: 8pt;
+      text-align: center;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin: 0 0 3pt 0;
+      text-indent: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.7pt;
+      line-height: 1.18;
+    }
+
+    th, td {
+      padding: 2.3pt 3pt;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    thead tr {
+      border-top: 1pt solid #000000;
+      border-bottom: 0.6pt solid #000000;
+    }
+
+    tbody tr:last-child {
+      border-bottom: 1pt solid #000000;
+    }
+
+    th {
+      font-weight: 700;
+    }
+
+    .num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    code {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 8pt;
+    }
+
+    .refs {
+      font-size: 7.8pt;
+      line-height: 1.18;
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+      counter-reset: ref-counter;
+    }
+
+    .refs li {
+      counter-increment: ref-counter;
+      margin-bottom: 2.8pt;
+      padding-left: 16pt;
+      text-indent: -16pt;
+      text-align: justify;
+    }
+
+    .refs li::before {
+      content: "[" counter(ref-counter) "] ";
+    }
+
+    .repo-note {
+      font-size: 8.4pt;
+      margin: 5pt 0 6pt 0;
+      text-indent: 0;
+      break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+  <div class="title-block">
+    <h1 class="paper-title">Analysis of State Rollback Attacks on Offline Token<br />Authentication Using HMAC-SHA-256</h1>
+    <p class="author-name">I Kadek Mahesa Permana Putra</p>
+    <p class="author-affil">Department of Informatics Engineering, Faculty of Engineering<br />University of Mataram, Mataram, Indonesia</p>
+    <p class="author-meta">Student ID: F1D02410052 | mahesamp19@gmail.com</p>
+  </div>
+
+  <div class="two-col">
+    <p class="abstract no-indent">
+      <span class="abstract-label">Abstract:</span> Offline token authentication allows disconnected devices such as prepaid electricity meters and IoT controllers to verify digital tokens locally without contacting a server. While HMAC-SHA-256 and AES-256-GCM guarantee token authenticity, integrity, and confidentiality, they cannot by themselves guarantee that a token has never been redeemed before or that local anti-replay state is current. This paper implements and experimentally compares two offline token authentication systems in Python: a Basic system that records used tokens and counters in durable local storage, and a Protected system that adds a separately stored trusted counter and a SHA-256 hash chain over committed state transitions with roll-forward crash recovery. Both systems use Encrypt-then-MAC (AES-256-GCM with fresh 96-bit nonces and HMAC-SHA-256 with separated 256-bit keys). Across ten security and resilience scenarios (T01-T10, 20 trials each), both systems reject 100% of direct replays, tampered tokens, wrong-device tokens, and wrong-key tokens. Under local state rollback, however, the Basic system accepts 100% of replayed tokens (RAR 100%) and detects 0% of rollbacks (RDR 0%), whereas the Protected system detects 100% of rollbacks (RDR 100%), detects 100% of direct local state tampering, rejects all replays (RAR 0%), and recovers cleanly from 10/10 simulated mid-commit crashes with a 0% false positive rate. Microbenchmarks reveal that pure cryptography requires only 0.010 ms per verification, whereas end-to-end durable commits require 12.89 ms on Basic (1 durable write) and 25.27 ms on Protected (2 durable writes) across payloads from 0 B to 4 KB, demonstrating that storage synchronization rather than cryptography dominates rollback-protection cost.
+    </p>
+
+    <p class="keywords no-indent">
+      <span class="keywords-label">Index Terms:</span> offline authentication, HMAC-SHA-256, AES-256-GCM, replay attack, state rollback attack, hash chain.
+    </p>
+
+    <h2>I. Introduction</h2>
+    <p>
+      Conventional authentication protocols assume online connectivity to a central server that verifies credentials, checks freshness, and authorizes each transaction. Disconnected embedded devices, including prepaid utility meters, offline vending terminals, and remote IoT access controllers, cannot rely on continuous network availability. Such systems commonly issue self-contained cryptographic tokens authenticated with a shared secret key so the device can validate each token offline before dispensing credit or granting access.
+    </p>
+    <p>
+      Cryptographic authenticity alone does not enforce single use. A token whose HMAC-SHA-256 tag verifies once will verify identically when presented again, because neither the key nor the token bytes have changed. Offline devices therefore maintain local anti-replay state such as a monotonic counter and a registry of consumed token identifiers.
+    </p>
+    <p>
+      However, anti-replay verification is only as trustworthy as the storage from which it reads. If an attacker captures a backup snapshot of the device's local storage prior to redeeming a token and later restores that snapshot, the record of prior consumption disappears. When the same token is replayed, HMAC verification succeeds and the device accepts the token a second time. This is a <em>state rollback attack</em>: cryptographic verification passes, yet the check runs against stale state.
+    </p>
+    <p>
+      This paper builds and evaluates a reproducible laboratory prototype comparing two offline token authentication systems in Python, supported by an interactive web demonstration and automated test suite. Both systems share identical token cryptography (AES-256-GCM and HMAC-SHA-256) and differ solely in state protection: the Basic system relies only on durable local storage, while the Protected system adds a separately stored trusted counter and a SHA-256 hash chain over committed history. Our contributions are: (i) a modular, tested implementation combining three standard cryptographic primitives (AES-256-GCM, HMAC-SHA-256, and SHA-256 hash chaining) with roll-forward crash recovery and a live web/CLI demo; (ii) quantitative security evidence across ten threat scenarios showing that rollback completely defeats Basic anti-replay (100% replay acceptance) while the Protected design achieves 100% rollback and tamper detection with 0% false positives; and (iii) controlled durability and payload-scaling benchmarks separating pure cryptographic cost (0.010 ms) from filesystem synchronization overhead (12.89 ms vs 25.27 ms).
+    </p>
+
+    <h2>II. Related Work</h2>
+    <p>
+      Authentication and replay resilience in constrained devices have been widely examined. Safkhani et al. [1] evaluated ultra-lightweight RFID/IoT mutual authentication schemes, uncovering replay and desynchronization flaws and introducing GIMAP with formal verification in BAN logic and Scyther. Their analysis confirms that message authentication and state progression must be analyzed jointly rather than in isolation.
+    </p>
+    <p>
+      State rollback has received particular attention in trusted execution environments (TEEs). Fukami et al. [2] examined Replay Protected Memory Block (RPMB) authentication in a closed-source TEE and showed that flawed key management enables attackers to restore stale storage blocks. Keshavarzi et al. [3] formalized crash, restart, and rollback failure models for TEEs and proposed TEE-Rex, a rollback-resistant recovery protocol. Matetic et al. [5] introduced ROTE, a distributed rollback-protection architecture for Intel SGX enclaves in which external assisting enclaves maintain monotonic counters because single-platform storage alone struggles to resist physical rollback.
+    </p>
+    <p>
+      Closely related to our evaluation, Byeon [4] analyzed the Authentication Chains protocol for IoT against replay, timestamp manipulation, impersonation, and verifier state rollback, proposing nonce-bound chaining that improved replay detection from 42% to 100% while raising latency from 0.18 ms to 0.29 ms. Our work complements these studies by focusing directly on an offline token-accepting device under local snapshot restoration, contrasting a Basic and Protected validator side by side across ten threat scenarios while isolating cryptographic cost from disk synchronization cost.
+    </p>
+    <p>
+      Our cryptographic construction builds on established standards: HMAC-SHA-256 from NIST FIPS 198-1 [6] for message authenticity, AES-256-GCM from NIST SP 800-38D [7] for authenticated encryption, and hash chaining rooted in Lamport's scheme [8] to bind each committed transaction cryptographically to its entire history.
+    </p>
+
+    <h2>III. Proposed Method</h2>
+
+    <h3>A. Threat Model</h3>
+    <p>
+      The issuer and device share two distinct 32-byte (256-bit) keys, <em>K</em><sub>HMAC</sub> and <em>K</em><sub>AES</sub>, provisioned out of band with programmatic key-separation enforcement. The attacker can observe, capture, replay, modify, or forge tokens using arbitrary keys or other device identifiers, and can snapshot, restore (roll back), or directly edit the device's local storage file (<code>local_state.json</code>). The attacker does not know <em>K</em><sub>HMAC</sub> or <em>K</em><sub>AES</sub>, cannot break HMAC-SHA-256, AES-256-GCM, or SHA-256, and cannot perform hardware side-channel attacks. On the Protected system, the attacker cannot silently alter the separately stored trusted counter, which models an isolated trust anchor such as RPMB or a hardware monotonic counter; in this laboratory prototype the counter is stored as a separate file, and we treat this explicitly as a prototype limitation.
+    </p>
+    <p>
+      The security goals are: <strong>(G1)</strong> only authentic, unmodified tokens issued for this device with valid keys are accepted; <strong>(G2)</strong> every valid token is accepted at most once; and <strong>(G3)</strong> any rollback or direct tampering of local state is detected before accepting a token on stale or altered state.
+    </p>
+
+    <h3>B. System Architecture</h3>
+    <p>
+      Fig. 1 depicts the architecture of the laboratory. The issuer produces offline tokens, the Basic and Protected validators verify tokens independently offline, and the attack simulator (accessible via automated tests, CLI, and a FastAPI web dashboard) executes replay, tampering, wrong-key, rollback, and crash scenarios. Both validators share identical cryptographic verification routines and differ only in state integrity and monotonic binding.
+    </p>
+
+    <div class="figure">
+      <img src="../docs/architecture.svg" alt="System architecture of the offline token authentication lab" />
+      <p class="caption">Fig. 1. Architecture of the offline token authentication lab. The Protected validator adds the SHA-256 hash chain and the separate trusted counter; the Basic validator omits both.</p>
+    </div>
+
+    <h3>C. Token Format, Cryptography, and Crash Recovery</h3>
+    <p>
+      Each token carries a version tag, <code>device_id</code>, random <code>token_id</code>, 12-byte random <code>nonce</code>, AES-256-GCM <code>ciphertext</code> (which appends the 16-byte authentication tag), and a 32-byte <code>hmac</code>. The encrypted payload is a canonical JSON object <code>{credit, counter, memo}</code> encrypted with AES-256-GCM using a fresh CSPRNG 96-bit nonce and length-prefixed Associated Authenticated Data (AAD) binding <code>device_id</code> and <code>token_id</code>. Following Encrypt-then-MAC, HMAC-SHA-256 is computed over a domain separator plus length-prefixed encodings of <code>device_id</code>, <code>token_id</code>, <code>nonce</code>, and <code>ciphertext</code>, and verified in constant time via <code>hmac.compare_digest</code>.
+    </p>
+    <p>
+      Validation proceeds in strict order: (1) parse token fields and hex encoding; (2) verify HMAC-SHA-256 in constant time; (3) decrypt payload and verify the AES-256-GCM tag and AAD; (4) confirm <code>device_id</code> matches the device; (5) on the Protected device, verify the SHA-256 hash chain from genesis and compare local state against the trusted counter; (6) reject if <code>token_id</code> appears in the used-token registry or <code>counter &lt;= last_counter</code>; and (7) durably commit the updated state. On the Protected device, genesis head is <em>head</em><sub>0</sub> = SHA-256(<code>"GENESIS|"</code> || <em>device_id</em>), and each commit <em>i</em> updates the hash chain as:
+    </p>
+    <div class="eq">
+      <span class="eq-body">head<sub>i</sub> = SHA-256(head<sub>i-1</sub> || "|" || counter || "|" || token_id || "|" || balance_after)</span>
+      <span class="eq-num">(1)</span>
+    </div>
+    <p class="no-indent">
+      Every durable write uses an atomic write-temporary-file, <code>flush()</code>, <code>os.fsync()</code>, and <code>os.replace()</code> sequence. On the Protected device, commit writes <code>local_state.json</code> first and then <code>trusted_counter.json</code> (recording <code>version</code>, <code>last_counter</code>, and <code>state_head</code>). If power fails between the two writes, startup inspection detects that <code>local.version == tc.version + 1</code> with a valid hash chain whose predecessor matches <code>tc.state_head</code>, and performs <em>roll-forward recovery</em> by advancing the trusted counter atomically. Conversely, if <code>local.version &lt; tc.version</code> or heads diverge, the device immediately rejects with <code>ROLLBACK_DETECTED</code>; if any local record was edited directly, genesis verification fails with <code>STATE_TAMPERED</code>.
+    </p>
+
+    <h3>D. Test Scenarios and Evaluation Metrics</h3>
+    <p>
+      Table I summarizes the ten scenarios (T01-T10). Security scenarios run 20 independent trials each with fresh ephemeral keys; mid-commit crash recovery (T10) runs 10 trials. Performance evaluation runs 100 fresh valid tokens per device for latency, throughput, false positives, memory (<code>tracemalloc</code> peak and RSS), storage size, and durable writes, plus a payload-scaling benchmark across 0 B, 256 B, 1024 B, and 4096 B memos (50 repetitions each) and an in-memory cryptographic microbenchmark (500 repetitions per size). Security rates are computed as:
+    </p>
+    <div class="eq">
+      <span class="eq-body">RAR = (N<sub>accepted replay</sub> / N<sub>replay attempts</sub>) &times; 100%</span>
+      <span class="eq-num">(2)</span>
+    </div>
+    <div class="eq">
+      <span class="eq-body">RDR = (N<sub>detected rollback</sub> / N<sub>rollback attempts</sub>) &times; 100%</span>
+      <span class="eq-num">(3)</span>
+    </div>
+    <div class="eq">
+      <span class="eq-body">FPR = (N<sub>normal rejected</sub> / N<sub>normal attempts</sub>) &times; 100%</span>
+      <span class="eq-num">(4)</span>
+    </div>
+
+    <div class="table-wrap">
+      <p class="table-title">Table I<br />Security, Integrity, and Resilience Test Scenarios</p>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Scenario</th>
+            <th>Expected Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>T01</td><td>Valid token, first use</td><td>Both accept</td></tr>
+          <tr><td>T02</td><td>Direct replay (no rollback)</td><td>Both reject (<code>REPLAY_DETECTED</code>)</td></tr>
+          <tr><td>T03</td><td>Token tampered (ct/HMAC/nonce/tag)</td><td>Both reject (<code>HMAC_INVALID</code>)</td></tr>
+          <tr><td>T04</td><td>Token for another device</td><td>Both reject (<code>WRONG_DEVICE</code>)</td></tr>
+          <tr><td>T05</td><td>Wrong HMAC or AES key</td><td>Both reject (HMAC/GCM fail)</td></tr>
+          <tr><td>T06</td><td>Replay after state rollback</td><td>Basic: accept; Protected: reject</td></tr>
+          <tr><td>T07</td><td>Rollback detection</td><td>Basic: 0%; Protected: 100%</td></tr>
+          <tr><td>T08</td><td>Direct local state tampering</td><td>Basic: missed; Protected: <code>STATE_TAMPERED</code></td></tr>
+          <tr><td>T09</td><td>Clean restart + new token</td><td>Both recover and accept</td></tr>
+          <tr><td>T10</td><td>Mid-commit crash (Protected)</td><td>Roll-forward; reject replay; accept next</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>IV. Results and Discussion</h2>
+
+    <h3>A. Security and Resilience Outcomes</h3>
+    <p>
+      All 29 unit, standard-vector (FIPS 180-4, RFC 4231, NIST SP 800-38D), security, and API integration tests in <code>pytest</code> pass. Table II reports the measured outcomes from running the automated experiment suite on Windows 11 (AMD64, 12 logical cores, Python 3.14.7, <code>cryptography 51.0.1</code>).
+    </p>
+
+    <div class="table-wrap">
+      <p class="table-title">Table II<br />Measured Scenario Outcomes (20 Trials; T10: 10 Trials)</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th class="center">Basic</th>
+            <th class="center">Protected</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>T01 Valid first use</td><td class="center">20/20 accepted</td><td class="center">20/20 accepted</td></tr>
+          <tr><td>T02 Direct replay</td><td class="center">0/20 accepted</td><td class="center">0/20 accepted</td></tr>
+          <tr><td>T03 Tampered token</td><td class="center">0/20 accepted</td><td class="center">0/20 accepted</td></tr>
+          <tr><td>T04 Wrong-device token</td><td class="center">0/20 accepted</td><td class="center">0/20 accepted</td></tr>
+          <tr><td>T05 Wrong HMAC/AES key</td><td class="center">0/20 accepted</td><td class="center">0/20 accepted</td></tr>
+          <tr><td>T06 Replay after rollback</td><td class="center">20/20 (RAR 100%)</td><td class="center">0/20 (RAR 0%)</td></tr>
+          <tr><td>T07 Rollback detected</td><td class="center">0/20 (RDR 0%)</td><td class="center">20/20 (RDR 100%)</td></tr>
+          <tr><td>T08 Local state tampering</td><td class="center">0/20 detected</td><td class="center">20/20 detected</td></tr>
+          <tr><td>T09 Clean restart</td><td class="center">20/20 ok</td><td class="center">20/20 ok</td></tr>
+          <tr><td>T10 Mid-commit crash</td><td class="center">N/A</td><td class="center">10/10 recovered</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Without storage manipulation, Basic and Protected behave identically: valid tokens are accepted (T01) and every replay (T02), tampered token (T03), wrong-device token (T04), and wrong-key token (T05, testing both invalid HMAC keys and valid-HMAC/wrong-AES keys) is rejected. Divergence emerges under storage attacks. After restoring a pre-redemption snapshot, the Basic device accepts 20/20 replays (RAR 100%, RDR 0%), whereas the Protected device detects 20/20 rollbacks (RDR 100%) and accepts 0/20 replays (RAR 0%). Under direct local state tampering (T08), editing balance records in <code>local_state.json</code> goes unnoticed by Basic (0/20) but breaks the SHA-256 hash chain on Protected (20/20 flagged as <code>STATE_TAMPERED</code>). Both systems survive 20/20 clean restarts (T09), and Protected recovers from 10/10 simulated mid-commit power cuts (T10) via roll-forward without ever accepting the interrupted token twice.
+    </p>
+    <p>
+      The interactive demo makes the impact concrete: after redeeming Token #1 (+100 credit), snapshotting local storage at version 1, redeeming Token #2 (+125 credit, total 225), rolling back local storage to version 1, and replaying Token #2, HMAC verification passes on both devices. The Basic device accepts Token #2 again, dispensing 350 total credit from 225 worth of legitimate tokens. The Protected device refuses the replay with <code>ROLLBACK_DETECTED</code>, keeping dispensed credit strictly at 225.
+    </p>
+
+    <h3>B. Performance, Scaling, and Overhead</h3>
+    <p>
+      Table III summarizes the 100-transaction durability benchmark, and Table IV isolates pure in-memory cryptography across payload sizes. Fig. 2 plots end-to-end validation latency as payload memo size varies from 0 B to 4096 B.
+    </p>
+
+    <div class="table-wrap">
+      <p class="table-title">Table III<br />End-to-End Durability &amp; Overhead Metrics (100 Tx / Device)</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th class="num">Basic</th>
+            <th class="num">Protected</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Mean validation latency</td><td class="num">12.89 ms</td><td class="num">25.27 ms</td></tr>
+          <tr><td>Median / p95 latency</td><td class="num">12.70 / 16.77 ms</td><td class="num">24.77 / 30.77 ms</td></tr>
+          <tr><td>Throughput</td><td class="num">77.3 tx/s</td><td class="num">39.5 tx/s</td></tr>
+          <tr><td>False positive rate (FPR)</td><td class="num">0.0% (0/100)</td><td class="num">0.0% (0/100)</td></tr>
+          <tr><td><code>tracemalloc</code> peak memory</td><td class="num">0.185 MB</td><td class="num">0.227 MB</td></tr>
+          <tr><td>Storage after 100 tx</td><td class="num">10,992 B</td><td class="num">27,094 B</td></tr>
+          <tr><td>Storage per transaction</td><td class="num">109.92 B</td><td class="num">270.94 B</td></tr>
+          <tr><td>Durable writes per tx</td><td class="num">1.0</td><td class="num">2.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap">
+      <p class="table-title">Table IV<br />In-Memory Crypto Microbenchmark (500 Reps / Size)</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Memo Size</th>
+            <th class="num">Envelope</th>
+            <th class="num">Issue Mean</th>
+            <th class="num">Verify+Dec</th>
+            <th class="num">Throughput</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>0 B</td><td class="num">86 B</td><td class="num">0.0121 ms</td><td class="num">0.0103 ms</td><td class="num">96,697 ops/s</td></tr>
+          <tr><td>256 B</td><td class="num">352 B</td><td class="num">0.0122 ms</td><td class="num">0.0104 ms</td><td class="num">95,973 ops/s</td></tr>
+          <tr><td>1024 B</td><td class="num">1120 B</td><td class="num">0.0172 ms</td><td class="num">0.0139 ms</td><td class="num">71,989 ops/s</td></tr>
+          <tr><td>4096 B</td><td class="num">4192 B</td><td class="num">0.0225 ms</td><td class="num">0.0176 ms</td><td class="num">56,736 ops/s</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="figure">
+      <img src="../results/latency_scaling.png" alt="End-to-end validation latency across payload sizes" />
+      <p class="caption">Fig. 2. Mean end-to-end validation latency across payload sizes (50 repetitions each). Latency remains flat from 0 B to 4 KB while doubling from 1 to 2 durable writes.</p>
+    </div>
+
+    <h3>C. Discussion and Limitations</h3>
+    <p>
+      Three analytical findings stand out. First, HMAC-SHA-256 and AES-256-GCM are necessary but insufficient for offline single-use tokens: token cryptography protects messages in transit, whereas single-use enforcement depends on state integrity. Second, combining a separately protected monotonic counter with a SHA-256 hash chain eliminates both rollback replay and silent local tampering with zero false positives and modest memory footprint (0.227 MB peak Python allocation; ~42.8 MB total process RSS). Third, comparing Tables III and IV with Fig. 2 proves that <em>storage durability, not cryptography</em>, dominates runtime cost. Pure HMAC verification and AES-256-GCM decryption take only 0.0103 ms (under 0.1% of total latency), and end-to-end latency stays essentially constant across 0 B to 4 KB payloads (~12 ms Basic vs ~25 ms Protected), scaling almost exactly 2x because Protected performs two <code>fsync</code> atomic writes per commit instead of one. Storage overhead is +161.02 B/tx (270.94 vs 109.92 B/tx), reflecting two 64-character hex SHA-256 hashes per ledger entry plus the 164 B trusted counter file.
+    </p>
+    <p>
+      Two main limitations apply. First, the laboratory stores <code>trusted_counter.json</code> as a separate file on the same Windows host; an adversary with full root control over that host could roll back both files. Production devices require hardware-backed isolation such as eMMC RPMB [2], a Secure Element, or TEE monotonic counters [3], [5]. Second, storing the complete hash-chained ledger grows linearly (~271 B/tx) and requires periodic checkpointing or pruning on long-lived constrained devices.
+    </p>
+
+    <h2>V. Conclusion</h2>
+    <p>
+      We designed, implemented, and evaluated two offline token authentication systems using AES-256-GCM, HMAC-SHA-256, and a SHA-256 hash chain with a separate trusted counter. Without rollback, both reject 100% of direct replays, tampered tokens, wrong-device tokens, and wrong-key tokens. Under state rollback, the Basic system accepts 100% of replays and detects 0% of rollbacks, while the Protected system detects 100% of rollbacks and local state tampering, rejects all replays, and recovers from 100% of mid-commit crashes with a 0% false positive rate. Benchmarks confirm that pure cryptography costs ~0.010 ms while the real runtime price is one additional durable <code>fsync</code> write (+12.38 ms on Windows 11 NTFS) and +161 B/tx of hash-chain storage. Future work includes integrating a hardware monotonic counter (RPMB/TPM), implementing checkpoint pruning, and porting the validator to an embedded microcontroller.
+    </p>
+    <p class="repo-note">
+      <strong>Artifact Availability:</strong> Source code, interactive Web/CLI demo, 29 automated tests, and raw benchmark outputs are publicly available at <code>https://github.com/Vuxyn/offline-token-lab</code> (release tag <code>v1.0.0</code>).
+    </p>
+
+    <h2>References</h2>
+    <ol class="refs">
+      <li>M. Safkhani, S. Rostampour, Y. Bendavid, S. Sadeghi, and N. Bagheri, "Improving RFID/IoT-based generalized ultra-lightweight mutual authentication protocols," <em>Journal of Information Security and Applications</em>, vol. 67, p. 103194, 2022, doi: 10.1016/j.jisa.2022.103194.</li>
+      <li>A. Fukami, R. Buurke, and Z. Geradts, "Exploiting RPMB authentication in a closed source TEE implementation," <em>Forensic Science International: Digital Investigation</em>, vol. 48, p. 301682, 2024, doi: 10.1016/j.fsidi.2023.301682.</li>
+      <li>S. Keshavarzi, G. Chockler, and A. Gotsman, "TEE is not a healer: Rollback-resistant reliable storage," in <em>Proc. 39th Int. Symp. Distributed Computing (DISC 2025)</em>, pp. 39:1-39:18, 2025, doi: 10.4230/LIPIcs.DISC.2025.39.</li>
+      <li>H. Byeon, "A security analysis and lightweight hardening of the Authentication Chains protocol for the Internet of Things," <em>International Journal of Safety and Security Engineering</em>, 2026, doi: 10.18280/ijsse.160114.</li>
+      <li>S. Matetic, M. Ahmed, K. Kostiainen, A. Dhar, D. Sommer, A. Gervais, A. Juels, and S. Capkun, "ROTE: Rollback protection for trusted execution," in <em>Proc. 26th USENIX Security Symp.</em>, pp. 1289-1306, 2017.</li>
+      <li>National Institute of Standards and Technology, "The Keyed-Hash Message Authentication Code (HMAC)," <em>FIPS PUB 198-1</em>, 2008, doi: 10.6028/NIST.FIPS.198-1.</li>
+      <li>M. Dworkin, "Recommendation for block cipher modes of operation: Galois/Counter Mode (GCM) and GMAC," <em>NIST Special Publication 800-38D</em>, 2007, doi: 10.6028/NIST.SP.800-38D.</li>
+      <li>L. Lamport, "Password authentication with insecure communication," <em>Communications of the ACM</em>, vol. 24, no. 11, pp. 770-772, 1981, doi: 10.1145/358790.358797.</li>
+    </ol>
+  </div>
+</body>
+</html>
