@@ -50,6 +50,10 @@ class RedeemSingleRequest(BaseModel):
     meter_code: str | None = None
 
 
+class MeterRollbackRequest(BaseModel):
+    target: str = Field(pattern="^(basic|protected)$")
+
+
 class TamperRequest(BaseModel):
     token: dict[str, Any]
     target: str = Field(default="ciphertext")  # ciphertext | hmac | nonce
@@ -88,6 +92,12 @@ class LabSession:
         )
         self.basic_snapshot_path = self.root / "snapshots" / "basic_snap.json"
         self.prot_snapshot_path = self.root / "snapshots" / "prot_snap.json"
+        self.basic_prev_snapshot_path = self.root / "snapshots" / "basic_prev.json"
+        self.prot_prev_snapshot_path = self.root / "snapshots" / "prot_prev.json"
+        self.basic_prev_version: int | None = None
+        self.prot_prev_version: int | None = None
+        self.basic_last_accepted_code: str | None = None
+        self.prot_last_accepted_code: str | None = None
         self.has_snapshot = False
         self.snapshot_version: int | None = None
         self.basic_dispensed_credit = 0
@@ -152,9 +162,16 @@ class LabSession:
             raise HTTPException(status_code=400, detail="Token or meter_code is required")
 
         if target == "basic":
+            pre_ver = self.basic.get_state().version
+            tmp_snap = self.root / "snapshots" / "basic_pre_tmp.json"
+            self.basic.take_local_snapshot(tmp_snap)
             res = self.basic.validate(token_obj)
             if res.accepted and res.credit:
                 self.basic_dispensed_credit += res.credit
+                self.basic_prev_snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+                self.basic_prev_snapshot_path.write_bytes(tmp_snap.read_bytes())
+                self.basic_prev_version = pre_ver
+                self.basic_last_accepted_code = self._lookup_meter_code(token_obj)
             self.last_basic_result = res.to_dict()
             self._log(
                 "KEYPAD_BASIC",
@@ -163,9 +180,16 @@ class LabSession:
             )
             return {"result": self.last_basic_result, "state": self.snapshot_view()}
 
+        pre_ver = self.protected.get_state().version
+        tmp_snap = self.root / "snapshots" / "prot_pre_tmp.json"
+        self.protected.take_local_snapshot(tmp_snap)
         res = self.protected.validate(token_obj)
         if res.accepted and res.credit:
             self.protected_dispensed_credit += res.credit
+            self.prot_prev_snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+            self.prot_prev_snapshot_path.write_bytes(tmp_snap.read_bytes())
+            self.prot_prev_version = pre_ver
+            self.prot_last_accepted_code = self._lookup_meter_code(token_obj)
         self.last_protected_result = res.to_dict()
         self._log(
             "KEYPAD_PROT",
@@ -173,6 +197,58 @@ class LabSession:
             {"protected": self.last_protected_result},
         )
         return {"result": self.last_protected_result, "state": self.snapshot_view()}
+
+    def _lookup_meter_code(self, token_obj: dict[str, Any]) -> str | None:
+        token_id = token_obj.get("token_id")
+        if not token_id:
+            return None
+        for rec in self.issued_tokens:
+            if rec.get("token", {}).get("token_id") == token_id:
+                return rec.get("meter_code")
+        return None
+
+    def rollback_single_meter(self, target: str) -> dict[str, Any]:
+        if target == "basic":
+            if self.basic_prev_version is None or not self.basic_prev_snapshot_path.exists():
+                raise HTTPException(
+                    status_code=400,
+                    detail="Isi minimal 1 token terlebih dahulu sebelum simulasi rollback.",
+                )
+            from_ver = self.basic.get_state().version
+            self.basic.restore_local_snapshot(self.basic_prev_snapshot_path)
+            self._log(
+                "ATTACKER",
+                f"Simulasi rollback memori lokal Basic dari v{from_ver} ke v{self.basic_prev_version}.",
+            )
+            return {
+                "target": "basic",
+                "from_version": from_ver,
+                "to_version": self.basic_prev_version,
+                "replay_meter_code": self.basic_last_accepted_code,
+                "state": self.snapshot_view(),
+            }
+
+        if self.prot_prev_version is None or not self.prot_prev_snapshot_path.exists():
+            raise HTTPException(
+                status_code=400,
+                detail="Isi minimal 1 token terlebih dahulu sebelum simulasi rollback.",
+            )
+        from_ver = self.protected.get_state().version
+        self.protected.restore_local_snapshot(self.prot_prev_snapshot_path)
+        self._log(
+            "ATTACKER",
+            (
+                f"Simulasi rollback memori lokal Protected dari v{from_ver} ke v{self.prot_prev_version} "
+                f"(Trusted Counter tetap di v{self.protected.get_trusted_counter().version})."
+            ),
+        )
+        return {
+            "target": "protected",
+            "from_version": from_ver,
+            "to_version": self.prot_prev_version,
+            "replay_meter_code": self.prot_last_accepted_code,
+            "state": self.snapshot_view(),
+        }
 
     def redeem_both(self, raw_token: dict[str, Any], label: str = "REDEEM") -> dict[str, Any]:
         res_basic = self.basic.validate(raw_token)
@@ -341,6 +417,8 @@ class LabSession:
                 "storage_bytes": self.basic.total_storage_bytes(),
                 "durable_writes": self.basic.total_durable_writes(),
                 "last_result": self.last_basic_result,
+                "can_rollback": self.basic_prev_version is not None,
+                "last_accepted_code": self.basic_last_accepted_code,
             },
             "protected": {
                 "state": prot_state.to_dict(),
@@ -351,6 +429,8 @@ class LabSession:
                 "storage_bytes": self.protected.total_storage_bytes(),
                 "durable_writes": self.protected.total_durable_writes(),
                 "last_result": self.last_protected_result,
+                "can_rollback": self.prot_prev_version is not None,
+                "last_accepted_code": self.prot_last_accepted_code,
             },
             "issued_tokens": self.issued_tokens,
             "event_log": self.event_log,
@@ -418,6 +498,10 @@ def create_app() -> FastAPI:
     @app.post("/api/snapshot/restore")
     def restore_snapshot() -> dict[str, Any]:
         return session.restore_snapshot()
+
+    @app.post("/api/meter/rollback")
+    def rollback_meter(req: MeterRollbackRequest) -> dict[str, Any]:
+        return session.rollback_single_meter(req.target)
 
     @app.post("/api/demo/guided-rollback")
     def guided_rollback() -> dict[str, Any]:

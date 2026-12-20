@@ -46,6 +46,27 @@ def test_web_single_meter_keypad_redeem() -> None:
     assert r_prot["result"]["accepted"] is True
     assert r_prot["state"]["protected"]["state"]["balance"] == 75
 
+    # Single-meter rollback simulation: Basic accepts replay, Protected blocks it
+    rb_basic = client.post("/api/meter/rollback", json={"target": "basic"}).json()
+    assert rb_basic["from_version"] == 1 and rb_basic["to_version"] == 0
+    assert rb_basic["replay_meter_code"] == meter_code
+    replay_basic = client.post(
+        "/api/tokens/redeem-one",
+        json={"target": "basic", "meter_code": rb_basic["replay_meter_code"]},
+    ).json()
+    assert replay_basic["result"]["accepted"] is True
+    assert replay_basic["state"]["basic"]["total_dispensed_credit"] == 150
+
+    rb_prot = client.post("/api/meter/rollback", json={"target": "protected"}).json()
+    assert rb_prot["from_version"] == 1 and rb_prot["to_version"] == 0
+    replay_prot = client.post(
+        "/api/tokens/redeem-one",
+        json={"target": "protected", "meter_code": rb_prot["replay_meter_code"]},
+    ).json()
+    assert replay_prot["result"]["accepted"] is False
+    assert replay_prot["result"]["status"] == "ROLLBACK_DETECTED"
+    assert replay_prot["state"]["protected"]["total_dispensed_credit"] == 75
+
 
 def test_web_guided_rollback_demo_endpoint() -> None:
     client = TestClient(create_app())

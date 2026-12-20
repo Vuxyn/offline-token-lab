@@ -31,5 +31,7 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Course assignment prompt document (exclude from public repo)
+# Course assignment prompt document and draft/temp office files
 RTM_*.docx
+Presentation_F1D02410052.pptx
+~$*

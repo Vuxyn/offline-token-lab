@@ -3,447 +3,92 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulasi Meteran Listrik Prabayar - Basic vs Protected</title>
+  <title>Simulasi Meteran Listrik Prabayar</title>
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="/static/vendor/lucide.min.js"></script>
-  <script src="/static/vendor/chart.umd.min.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <h1>Simulasi Meteran Listrik Prabayar</h1>
-        <span class="device-tag" id="target-device-label">METER-001</span>
+  <main class="stage">
+    <article class="meter-chassis" id="meter-chassis" aria-label="Meteran Listrik Prabayar">
+      <div class="meter-screws" aria-hidden="true">
+        <span class="screw"></span>
+        <span class="screw"></span>
       </div>
 
-      <nav class="tab-nav" role="tablist" aria-label="Navigasi tampilan">
-        <button class="tab-btn active" data-tab="simulasi" role="tab" aria-selected="true">Simulasi</button>
-        <button class="tab-btn" data-tab="kripto" role="tab" aria-selected="false">Detail Teknis &amp; Log</button>
-        <button class="tab-btn" data-tab="pengujian" role="tab" aria-selected="false">Hasil Pengujian</button>
-      </nav>
+      <div class="meter-faceplate">
+        <div class="meter-head">
+          <div class="meter-id-group">
+            <h1 class="meter-title">Meteran Prabayar</h1>
+            <span class="device-tag" id="device-id">METER-001</span>
+          </div>
 
-      <div class="topbar-actions">
-        <button class="btn btn-ghost btn-sm" id="btn-sound" title="Aktifkan atau matikan bunyi beep meteran">
-          <i data-lucide="volume-2" id="sound-icon"></i>
-          <span id="sound-label">Suara</span>
-        </button>
-        <button class="btn btn-outline btn-sm" id="btn-reset">
-          <i data-lucide="rotate-ccw"></i>
-          <span>Ulangi</span>
-        </button>
+          <div class="head-controls">
+            <div class="mode-switch" role="group" aria-label="Mode keamanan meteran">
+              <button class="mode-btn active" data-mode="basic" id="mode-basic">Basic</button>
+              <button class="mode-btn" data-mode="protected" id="mode-protected">Protected</button>
+            </div>
+            <button class="icon-btn" id="btn-reset" title="Reset meteran" aria-label="Reset meteran">
+              <i data-lucide="rotate-ccw"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="led-strip">
+          <div class="led-row"><span class="led led-green on" id="led-power"></span><span>DAYA</span></div>
+          <div class="led-row"><span class="led" id="led-token"></span><span>TOKEN</span></div>
+          <div class="led-row"><span class="led" id="led-sync"></span><span id="led-sync-label">LISTRIK</span></div>
+          <div class="led-row"><span class="led" id="led-alarm"></span><span>ALARM</span></div>
+        </div>
+
+        <div class="lcd-bezel">
+          <div class="lcd-screen" id="lcd-screen">
+            <div class="lcd-meta">
+              <span id="lcd-ver">MEMORI: v0</span>
+              <span id="lcd-dispensed">KELUAR: 0 kWh</span>
+            </div>
+            <div class="lcd-reading">
+              <span class="lcd-val" id="lcd-balance">0.00</span>
+              <span class="lcd-unit">kWh</span>
+            </div>
+            <div class="lcd-entry" id="lcd-entry">SIAP - MASUKKAN TOKEN</div>
+            <div class="lcd-msg" id="lcd-status">MENUNGGU TOKEN</div>
+          </div>
+        </div>
+
+        <div class="keypad-tray">
+          <div class="keypad-grid" id="keypad" aria-label="Keypad Meteran">
+            <button class="kbtn" data-key="1">1</button>
+            <button class="kbtn" data-key="2">2</button>
+            <button class="kbtn" data-key="3">3</button>
+            <button class="kbtn" data-key="4">4</button>
+            <button class="kbtn" data-key="5">5</button>
+            <button class="kbtn" data-key="6">6</button>
+            <button class="kbtn" data-key="7">7</button>
+            <button class="kbtn" data-key="8">8</button>
+            <button class="kbtn" data-key="9">9</button>
+            <button class="kbtn kbtn-clr" data-key="CLR">CLR</button>
+            <button class="kbtn" data-key="0">0</button>
+            <button class="kbtn kbtn-ent" data-key="ENT">ENTER</button>
+          </div>
+        </div>
       </div>
+
+      <div class="meter-screws" aria-hidden="true">
+        <span class="screw"></span>
+        <span class="screw"></span>
+      </div>
+    </article>
+
+    <div class="action-bar">
+      <button class="btn btn-primary" id="btn-generate">
+        <i data-lucide="key-round"></i>
+        <span>Generate Token</span>
+      </button>
+      <button class="btn btn-danger" id="btn-rollback" disabled>
+        <i data-lucide="history"></i>
+        <span>Simulasi Rollback</span>
+      </button>
     </div>
-  </header>
-
-  <main class="workspace">
-    <!-- ==================== TAB 1: SIMULASI LANGKAH DEMI LANGKAH ==================== -->
-    <section id="tab-simulasi" class="tab-panel active">
-      <!-- Step-by-Step Guided Storyboard -->
-      <section class="guide-box" aria-label="Panduan simulasi langkah demi langkah">
-        <div class="guide-top">
-          <div class="guide-progress" id="stepper" role="group" aria-label="Tahap simulasi">
-            <button class="step-chip" data-step="1" id="step-btn-1"><span class="step-num">1</span>Isi Token #1</button>
-            <button class="step-chip" data-step="2" id="step-btn-2"><span class="step-num">2</span>Salin Memori</button>
-            <button class="step-chip" data-step="3" id="step-btn-3"><span class="step-num">3</span>Isi Token #2</button>
-            <button class="step-chip step-danger" data-step="4" id="step-btn-4"><span class="step-num">4</span>Balikkan Memori</button>
-            <button class="step-chip step-danger" data-step="5" id="step-btn-5"><span class="step-num">5</span>Pakai Ulang #2</button>
-          </div>
-
-          <div class="attacker-pocket" id="attacker-pocket">
-            <i data-lucide="save"></i>
-            <span id="snapshot-pill">Salinan Penyerang: Belum ada</span>
-          </div>
-        </div>
-
-        <div class="guide-main neutral" id="narration-bar" role="status" aria-live="polite">
-          <div class="guide-copy">
-            <div class="guide-step-title" id="guide-title">Siap Memulai Simulasi (0 / 5)</div>
-            <p class="guide-step-desc" id="narration-text">
-              Simulasi ini menunjukkan bagaimana penyerang membalikkan memori meteran agar token yang sudah terpakai bisa digunakan lagi, serta bagaimana <strong>Meteran Terlindungi</strong> mencegahnya dengan lapisan pengaman kedua.
-            </p>
-          </div>
-          <div class="guide-actions">
-            <button class="btn btn-primary btn-next" id="btn-next-step">
-              <span id="btn-next-label">Mulai Langkah 1: Isi Token #1</span>
-              <i data-lucide="arrow-right"></i>
-            </button>
-            <button class="btn btn-outline btn-sm" id="btn-auto-demo" title="Jalankan seluruh 5 langkah secara otomatis">
-              <i data-lucide="play"></i>
-              <span>Otomatis</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Primary Focus: Side-by-Side 3D Prepaid Meters -->
-      <div class="meters-stage">
-        <!-- BASIC PREPAID METER -->
-        <article class="meter-chassis" id="meter-basic" aria-label="Meteran Biasa">
-          <div class="meter-screws" aria-hidden="true">
-            <span class="screw"></span>
-            <span class="screw"></span>
-          </div>
-
-          <div class="meter-faceplate">
-            <div class="meter-head">
-              <div>
-                <h2 class="meter-name">Meteran Biasa</h2>
-                <p class="meter-arch">Hanya cek keaslian token &amp; catatan di memori biasa</p>
-              </div>
-              <span class="state-pill pill-warn" id="basic-status-badge">Tanpa Lapis 2</span>
-            </div>
-
-            <div class="led-strip">
-              <div class="led-row"><span class="led led-green on" id="basic-led-power"></span><span>DAYA</span></div>
-              <div class="led-row"><span class="led" id="basic-led-hmac"></span><span>TOKEN</span></div>
-              <div class="led-row"><span class="led" id="basic-led-relay"></span><span>LISTRIK</span></div>
-              <div class="led-row"><span class="led" id="basic-led-alarm"></span><span>ALARM</span></div>
-            </div>
-
-            <div class="lcd-bezel">
-              <div class="lcd-screen" id="basic-lcd">
-                <div class="lcd-meta">
-                  <span id="basic-lcd-ctr">TOKEN #0</span>
-                  <span id="basic-lcd-ver">MEMORI: v0</span>
-                  <span id="basic-lcd-hmac">CEK: --</span>
-                </div>
-                <div class="lcd-reading">
-                  <span class="lcd-val" id="basic-balance">0.00</span>
-                  <span class="lcd-unit">kWh</span>
-                </div>
-                <div class="lcd-entry" id="basic-keypad-display">SIAP - MASUKKAN TOKEN</div>
-                <div class="lcd-msg" id="basic-lcd-status">MENUNGGU TOKEN</div>
-              </div>
-            </div>
-
-            <div class="meter-alert alert-danger hidden" id="basic-leak-alert">
-              <i data-lucide="alert-triangle"></i>
-              <span id="basic-leak-text">TOKEN LAMA BERHASIL DIPAKAI LAGI!</span>
-            </div>
-
-            <div class="keypad-tray">
-              <div class="keypad-grid" data-meter="basic" aria-label="Keypad Meteran Biasa">
-                <button class="kbtn" data-key="1">1</button>
-                <button class="kbtn" data-key="2">2</button>
-                <button class="kbtn" data-key="3">3</button>
-                <button class="kbtn" data-key="4">4</button>
-                <button class="kbtn" data-key="5">5</button>
-                <button class="kbtn" data-key="6">6</button>
-                <button class="kbtn" data-key="7">7</button>
-                <button class="kbtn" data-key="8">8</button>
-                <button class="kbtn" data-key="9">9</button>
-                <button class="kbtn kbtn-clr" data-key="CLR">CLR</button>
-                <button class="kbtn" data-key="0">0</button>
-                <button class="kbtn kbtn-ent" data-key="ENT">ENTER</button>
-              </div>
-            </div>
-
-            <div class="hardware-bay">
-              <div class="bay-header">
-                <span>Memori di Dalam Meteran</span>
-                <span class="bay-stat" id="basic-dispensed-pill">Listrik Keluar: 0 kWh</span>
-              </div>
-              <div class="chips-row">
-                <div class="chip chip-flash" id="basic-chip-flash">
-                  <i data-lucide="hard-drive"></i>
-                  <div class="chip-info">
-                    <div class="chip-name" id="basic-chip-title">Memori Biasa: Versi 0</div>
-                    <div class="chip-meta" id="basic-chip-meta">Catatan token: belum ada</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="meter-screws" aria-hidden="true">
-            <span class="screw"></span>
-            <span class="screw"></span>
-          </div>
-        </article>
-
-        <!-- PROTECTED PREPAID METER -->
-        <article class="meter-chassis meter-protected" id="meter-protected" aria-label="Meteran Terlindungi">
-          <div class="meter-screws" aria-hidden="true">
-            <span class="screw"></span>
-            <span class="screw"></span>
-          </div>
-
-          <div class="meter-faceplate">
-            <div class="meter-head">
-              <div>
-                <h2 class="meter-name">Meteran Terlindungi</h2>
-                <p class="meter-arch">Lapis 2: ditambah Penghitung Anti-Mundur terpisah</p>
-              </div>
-              <span class="state-pill pill-ok" id="prot-status-badge">Lapis 2 Aktif</span>
-            </div>
-
-            <div class="led-strip">
-              <div class="led-row"><span class="led led-green on" id="prot-led-power"></span><span>DAYA</span></div>
-              <div class="led-row"><span class="led" id="prot-led-hmac"></span><span>TOKEN</span></div>
-              <div class="led-row"><span class="led led-green on" id="prot-led-sync"></span><span>SINKRON</span></div>
-              <div class="led-row"><span class="led" id="prot-led-alarm"></span><span>ALARM</span></div>
-            </div>
-
-            <div class="lcd-bezel">
-              <div class="lcd-screen" id="prot-lcd">
-                <div class="lcd-meta">
-                  <span id="prot-lcd-ctr">TOKEN #0</span>
-                  <span id="prot-lcd-ver">MEMORI v0 / KUNCI v0</span>
-                  <span id="prot-lcd-hmac">CEK: --</span>
-                </div>
-                <div class="lcd-reading">
-                  <span class="lcd-val" id="prot-balance">0.00</span>
-                  <span class="lcd-unit">kWh</span>
-                </div>
-                <div class="lcd-entry" id="prot-keypad-display">SIAP - MASUKKAN TOKEN</div>
-                <div class="lcd-msg" id="prot-lcd-status">AMAN - MEMORI SINKRON</div>
-              </div>
-            </div>
-
-            <div class="meter-alert alert-block hidden" id="prot-block-alert">
-              <i data-lucide="shield-alert"></i>
-              <span id="prot-block-text">SERANGAN DIBLOKIR!</span>
-            </div>
-
-            <div class="keypad-tray">
-              <div class="keypad-grid" data-meter="protected" aria-label="Keypad Meteran Terlindungi">
-                <button class="kbtn" data-key="1">1</button>
-                <button class="kbtn" data-key="2">2</button>
-                <button class="kbtn" data-key="3">3</button>
-                <button class="kbtn" data-key="4">4</button>
-                <button class="kbtn" data-key="5">5</button>
-                <button class="kbtn" data-key="6">6</button>
-                <button class="kbtn" data-key="7">7</button>
-                <button class="kbtn" data-key="8">8</button>
-                <button class="kbtn" data-key="9">9</button>
-                <button class="kbtn kbtn-clr" data-key="CLR">CLR</button>
-                <button class="kbtn" data-key="0">0</button>
-                <button class="kbtn kbtn-ent" data-key="ENT">ENTER</button>
-              </div>
-            </div>
-
-            <div class="hardware-bay">
-              <div class="bay-header">
-                <span>Memori Biasa + Penghitung Anti-Mundur</span>
-                <span class="bay-stat" id="prot-dispensed-pill">Listrik Keluar: 0 kWh</span>
-              </div>
-              <div class="chips-row">
-                <div class="chip chip-flash" id="prot-chip-flash">
-                  <i data-lucide="hard-drive"></i>
-                  <div class="chip-info">
-                    <div class="chip-name" id="prot-chip-flash-title">Memori Biasa: Versi 0</div>
-                    <div class="chip-meta" id="prot-chip-flash-meta">Catatan token: belum ada</div>
-                  </div>
-                </div>
-                <div class="sync-bridge ok" id="prot-sync-bridge" title="Perbandingan Memori Biasa dan Penghitung Anti-Mundur">
-                  <span id="prot-sync-symbol">=</span>
-                </div>
-                <div class="chip chip-se" id="prot-chip-se">
-                  <i data-lucide="lock"></i>
-                  <div class="chip-info">
-                    <div class="chip-name" id="prot-chip-se-title">Penghitung: Versi 0</div>
-                    <div class="chip-meta" id="prot-chip-se-meta">Tidak bisa dibalikkan</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="meter-screws" aria-hidden="true">
-            <span class="screw"></span>
-            <span class="screw"></span>
-          </div>
-        </article>
-      </div>
-
-      <!-- Direct Side-by-Side Comparison Table -->
-      <section class="compare-section" aria-label="Perbandingan langsung kedua meteran">
-        <div class="compare-head">
-          <h2>Perbandingan Langsung</h2>
-          <span class="compare-meta" id="compare-summary-tag">Belum ada transaksi</span>
-        </div>
-        <div class="table-wrap">
-          <table class="compare-table">
-            <thead>
-              <tr>
-                <th>Yang Dibandingkan</th>
-                <th>Meteran Biasa</th>
-                <th>Meteran Terlindungi</th>
-                <th>Kesimpulan</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="param-col">Versi Memori</td>
-                <td class="mono-cell" id="cmp-basic-ver">Versi 0</td>
-                <td class="mono-cell" id="cmp-prot-ver">Memori v0 | Penghitung v0</td>
-                <td id="cmp-diff-ver">Masih di kondisi awal</td>
-              </tr>
-              <tr>
-                <td class="param-col">Catatan Token Terpakai</td>
-                <td class="mono-cell" id="cmp-basic-tokens">Belum ada</td>
-                <td class="mono-cell" id="cmp-prot-tokens">Belum ada</td>
-                <td id="cmp-diff-tokens">Menunggu pengisian token pertama</td>
-              </tr>
-              <tr>
-                <td class="param-col">Total Listrik Keluar</td>
-                <td class="mono-cell" id="cmp-basic-dispensed">0 kWh</td>
-                <td class="mono-cell" id="cmp-prot-dispensed">0 kWh</td>
-                <td id="cmp-diff-dispensed">Belum ada listrik disalurkan</td>
-              </tr>
-              <tr>
-                <td class="param-col">Status Terakhir</td>
-                <td class="mono-cell" id="cmp-basic-last">-</td>
-                <td class="mono-cell" id="cmp-prot-last">-</td>
-                <td id="cmp-diff-last">Klik Mulai Langkah 1 di atas</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Collapsible Extra Controls (Manual Token & Additional Attack Tests) -->
-      <details class="extra-drawer">
-        <summary class="extra-summary">
-          <span>Mode Coba Manual &amp; Pengujian Serangan Lain</span>
-          <span class="extra-hint">Buka jika ingin mengetik token manual atau menguji skenario tambahan</span>
-        </summary>
-        <div class="controls-bar">
-          <div class="control-group">
-            <div class="control-label">Buat &amp; Isi Token Manual</div>
-            <div class="token-controls-row">
-              <div class="nominal-group" role="group" aria-label="Pilihan nominal kWh">
-                <button class="seg-btn" data-nominal="50">50</button>
-                <button class="seg-btn active" data-nominal="100">100</button>
-                <button class="seg-btn" data-nominal="125">125</button>
-                <button class="seg-btn" data-nominal="200">200</button>
-              </div>
-              <input type="number" id="input-credit" class="kwh-input" value="100" min="1" max="100000" aria-label="Nominal kWh" />
-              <button class="btn btn-primary btn-sm" id="btn-issue-redeem">Beli &amp; Isi</button>
-              <button class="btn btn-outline btn-sm" id="btn-issue-only">Buat Kode Saja</button>
-            </div>
-
-            <div class="voucher-strip" id="receipt-box">
-              <span class="voucher-code" id="receipt-meter-code">---- ---- ---- ---- ----</span>
-              <span class="voucher-meta" id="receipt-nominal">Belum ada kode</span>
-              <div class="voucher-actions">
-                <button class="btn btn-outline btn-xs" id="btn-redeem-receipt" disabled>Kirim ke Kedua Meter</button>
-                <button class="btn btn-ghost btn-xs" id="btn-load-keypad" disabled>Muat ke Keypad</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="control-divider" aria-hidden="true"></div>
-
-          <div class="control-group">
-            <div class="control-label">Skenario Uji Tambahan</div>
-            <div class="attack-strip">
-              <button class="btn btn-outline btn-sm" id="btn-atk-replay" title="Masukkan ulang token terakhir tanpa membalikkan memori">Pakai Ulang Tanpa Rollback</button>
-              <button class="btn btn-outline btn-sm" id="btn-atk-tamper" title="Ubah isi kode token sebelum dimasukkan">Ubah Isi Token</button>
-              <button class="btn btn-outline btn-sm" id="btn-atk-wrong-device" title="Masukkan token milik meteran lain">Token Meteran Lain</button>
-              <button class="btn btn-outline btn-sm" id="btn-atk-wrong-key" title="Masukkan token buatan pihak ilegal">Token Palsu</button>
-              <button class="btn btn-danger-outline btn-sm" id="btn-atk-state-tamper" title="Ubah saldo +5000 kWh langsung pada file memori">Edit Saldo di Memori</button>
-              <button class="btn btn-ok-outline btn-sm" id="btn-atk-crash" title="Simulasi mati listrik di tengah penyimpanan">Simulasi Mati Listrik</button>
-            </div>
-          </div>
-        </div>
-      </details>
-    </section>
-
-    <!-- ==================== TAB 2: DETAIL TEKNIS & LOG ==================== -->
-    <section id="tab-kripto" class="tab-panel">
-      <section class="surface-block">
-        <div class="block-head">
-          <h2>SHA-256 Hash Chain (Meteran Terlindungi)</h2>
-          <span class="block-meta" id="chain-summary-note">Genesis state</span>
-        </div>
-        <p class="block-desc">
-          <code>head_i = SHA-256(head_{i-1} || "|" || counter || "|" || token_id || "|" || balance_after)</code>
-        </p>
-        <div class="chain-track" id="hash-chain-visual"></div>
-      </section>
-
-      <div class="two-col-split">
-        <section class="surface-block">
-          <div class="block-head">
-            <h2>Paket Token (AES-256-GCM + HMAC-SHA256)</h2>
-            <span class="block-meta" id="receipt-token-id">Encrypt-then-MAC</span>
-          </div>
-          <pre class="code-view" id="crypto-token-json">Belum ada token yang dicetak.</pre>
-        </section>
-
-        <section class="surface-block">
-          <div class="block-head">
-            <h2>Log Aktivitas</h2>
-            <span class="block-meta">Terbaru di atas</span>
-          </div>
-          <div class="audit-list" id="event-log"></div>
-        </section>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: HASIL PENGUJIAN ==================== -->
-    <section id="tab-pengujian" class="tab-panel">
-      <section class="surface-block">
-        <div class="block-head">
-          <div>
-            <h2>Evaluasi Keamanan (T01 - T10) &amp; Overhead Performa</h2>
-            <p class="block-desc" id="bench-env-desc">Memuat hasil eksperimen tersimpan...</p>
-          </div>
-          <button class="btn btn-primary btn-sm" id="btn-run-experiments">
-            <i data-lucide="play"></i>
-            <span>Jalankan Benchmark Live</span>
-          </button>
-        </div>
-
-        <div class="two-col-split charts-split">
-          <div class="chart-wrap">
-            <h3>Ketahanan Rollback &amp; Tampering (20 Trial)</h3>
-            <canvas id="chart-security"></canvas>
-          </div>
-          <div class="chart-wrap">
-            <h3>Latensi End-to-End Lintas Ukuran Payload</h3>
-            <canvas id="chart-latency"></canvas>
-          </div>
-        </div>
-
-        <div class="two-col-split tables-split">
-          <div>
-            <h3>Skenario Keamanan &amp; Ketahanan</h3>
-            <div class="table-wrap">
-              <table class="data-table" id="tbl-scenarios">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Skenario</th>
-                    <th>Basic</th>
-                    <th>Protected</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div>
-            <h3>Overhead Performa (100 Transaksi)</h3>
-            <div class="table-wrap">
-              <table class="data-table" id="tbl-perf">
-                <thead>
-                  <tr>
-                    <th>Metrik</th>
-                    <th>Basic</th>
-                    <th>Protected</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-    </section>
   </main>
 
   <script src="/static/app.js"></script>

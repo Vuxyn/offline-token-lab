@@ -36,4 +36,4 @@ tests/test_web_and_simulator.py::test_web_guided_rollback_demo_endpoint PASSED [
 tests/test_web_and_simulator.py::test_web_manual_issue_snapshot_rollback_and_attacks PASSED [ 96%]
 tests/test_web_and_simulator.py::test_simulator_live_demo_and_scenarios PASSED [100%]
 
-============================= 29 passed in 5.00s ==============================
+============================= 29 passed in 5.45s ==============================
